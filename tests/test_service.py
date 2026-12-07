@@ -101,21 +101,30 @@ class TestExpenseServiceCore(unittest.TestCase):
         self.assertEqual(self.repo.load_budgets(), [])
 
     def test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter(self) -> None:
+        empty_items, empty_total = self.service.list_expenses()
+        self.assertEqual(empty_items, [])
+        self.assertEqual(empty_total, Decimal("0.00"))
+
         e1 = self.service.add_expense("2026-03-15", "transport", "18.00", "Bus")
         e2 = self.service.add_expense("2026-03-05", "food", "20.00", "Breakfast")
         e3 = self.service.add_expense("2026-03-05", "food", "50.00", "Groceries")
         e4 = self.service.add_expense("2026-04-01", "food", "15.00", "April lunch")
 
-        all_sorted = self.service.list_expenses()
+        all_sorted, all_total = self.service.list_expenses()
         self.assertEqual([e.id for e in all_sorted], [e2.id, e3.id, e1.id, e4.id])
+        self.assertEqual(all_total, Decimal("103.00"))
 
-        march_food = self.service.list_expenses(
+        march_food, march_food_total = self.service.list_expenses(
             CompositeFilter((MonthFilter("2026-03"), CategoryFilter("FOOD")))
         )
         self.assertEqual([e.id for e in march_food], [e2.id, e3.id])
+        self.assertEqual(march_food_total, Decimal("70.00"))
 
-        high_value = self.service.list_expenses(_MinAmountFilter(Decimal("25.00")))
+        high_value, high_value_total = self.service.list_expenses(
+            _MinAmountFilter(Decimal("25.00"))
+        )
         self.assertEqual([e.id for e in high_value], [e3.id])
+        self.assertEqual(high_value_total, Decimal("50.00"))
 
     def test_monthly_summary_covers_budget_only_overspend_and_no_budget(self) -> None:
         self.service.add_expense("2026-03-05", "Food", "120.00", "Monthly groceries")

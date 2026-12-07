@@ -140,8 +140,9 @@ class TestServiceCsvIntegration(unittest.TestCase):
         imported_count = target_service.import_csv(export_path)
         self.assertEqual(imported_count, 2)
 
-        stored = target_service.list_expenses()
+        stored, total = target_service.list_expenses()
         self.assertEqual([e.id for e in stored], [1, 2, 3])
+        self.assertEqual(total, Decimal("180.50"))
         self.assertEqual(stored[1].date, "2026-03-05")
         self.assertEqual(stored[2].date, "2026-03-12")
 

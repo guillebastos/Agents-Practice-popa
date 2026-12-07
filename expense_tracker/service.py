@@ -86,9 +86,13 @@ class ExpenseService:
     def list_expenses(
         self,
         expense_filter: ExpenseFilter = EMPTY_FILTER,
-    ) -> list[Expense]:
-        """Return stored expenses matching expense_filter sorted by (date, id)."""
-        return self._filter_and_sort_expenses(expense_filter)
+    ) -> tuple[list[Expense], Decimal]:
+        """Return matching expenses sorted by (date, id) and their total amount."""
+        matching = self._filter_and_sort_expenses(expense_filter)
+        total = sum((expense.amount for expense in matching), ZERO_MONEY).quantize(
+            MONEY_QUANTUM
+        )
+        return matching, total
 
     def get_monthly_summary(
         self,

@@ -1,6 +1,7 @@
 """Command-line interface, argument parsing, and plain-text formatting."""
 
 import argparse
+from decimal import Decimal
 import os
 from pathlib import Path
 import sys
@@ -12,7 +13,7 @@ from expense_tracker.filters import (
     MonthFilter,
 )
 from expense_tracker.models import Expense, MonthlySummary, ValidationError
-from expense_tracker.service import ZERO_MONEY, ExpenseService
+from expense_tracker.service import ExpenseService
 from expense_tracker.storage import JsonStorageRepository
 
 STORAGE_ENV_VAR = "EXPENSE_TRACKER_STORAGE"
@@ -124,18 +125,16 @@ def _require_file_path(raw_path: str) -> Path:
     return Path(cleaned)
 
 
-def _format_expense_list(expenses: list[Expense]) -> str:
+def _format_expense_list(expenses: list[Expense], total: Decimal) -> str:
     if not expenses:
-        return "No expenses found.\nTotal: 0.00"
+        return f"No expenses found.\nTotal: {total:.2f}"
 
     lines = ["ID | Date | Category | Amount | Description"]
-    total = ZERO_MONEY
     for expense in expenses:
         lines.append(
             f"{expense.id} | {expense.date} | {expense.category} | "
             f"{expense.amount:.2f} | {expense.description}"
         )
-        total += expense.amount
     lines.append(f"Total: {total:.2f}")
     return "\n".join(lines)
 
@@ -185,8 +184,8 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
 
     if args.command == "list":
         expense_filter = _build_filter(args.month, args.category)
-        expenses = service.list_expenses(expense_filter)
-        return _format_expense_list(expenses)
+        expenses, total = service.list_expenses(expense_filter)
+        return _format_expense_list(expenses, total)
 
     if args.command == "summary":
         summary = service.get_monthly_summary(
