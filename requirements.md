@@ -66,11 +66,11 @@ Behavior:
 
 Command:
 ```text
-python -m expense_tracker list [--month YYYY-MM] [--category <name>] [--storage <path>]
+python -m expense_tracker list [--month YYYY-MM] [--category <name>] [--min-amount <number>] [--storage <path>]
 ```
 
 Behavior:
-- Filters stored expenses by optional `--month` (`expense.date[:7] == month`) and optional `--category` (case-insensitive after stripping whitespace and converting to lowercase).
+- Filters stored expenses by optional `--month` (`expense.date[:7] == month`), optional `--category` (case-insensitive after stripping whitespace and converting to lowercase), and optional `--min-amount` (`expense.amount >= min_amount`, see `R9`).
 - Sorts matching expenses by `(date, id)` ascending.
 - When at least one expense matches, prints:
   ```text
@@ -122,11 +122,11 @@ Behavior:
 
 Command:
 ```text
-python -m expense_tracker export-csv --file <csv_path> [--month YYYY-MM] [--category <name>] [--storage <path>]
+python -m expense_tracker export-csv --file <csv_path> [--month YYYY-MM] [--category <name>] [--min-amount <number>] [--storage <path>]
 ```
 
 Behavior:
-- Applies the same optional `--month` and `--category` filters and `(date, id)` ascending order as `R3`.
+- Applies the same optional `--month`, `--category`, and `--min-amount` filters and `(date, id)` ascending order as `R3` and `R9`.
 - Creates parent directories for `<csv_path>` if needed.
 - Writes a UTF-8 CSV file with exact header `date,category,amount,description` and 2-decimal amounts.
 - Prints to `stdout`:
@@ -153,6 +153,20 @@ Behavior:
 - Domain, validation, JSON storage, and file I/O errors write `Error: <clear message>` to `stderr`, print no Python traceback, leave persisted data unchanged, and return exit code `1`.
 - CLI syntax errors (unknown subcommands or missing required flags) handled by `argparse` write usage info to `stderr` and return exit code `2`.
 
+### R9. Filter expenses by minimum amount
+
+Commands:
+```text
+python -m expense_tracker list [--month YYYY-MM] [--category <name>] [--min-amount <number>] [--storage <path>]
+python -m expense_tracker export-csv --file <csv_path> [--month YYYY-MM] [--category <name>] [--min-amount <number>] [--storage <path>]
+```
+
+Behavior:
+- `list` and `export-csv` accept an optional `--min-amount <number>` flag validated with `parse_money` (finite positive decimal, at most 2 decimal places).
+- Keeps only expenses where `expense.amount >= min_amount`.
+- Combines via logical AND with optional `--month` and `--category` filters.
+- Rejects invalid `--min-amount` values (e.g., `0`, `-5`, `1.234`, `abc`) with `Error: ...` on `stderr` and exit code `1`.
+
 ## 5. Valid and Invalid Inputs
 
 | Field | Valid input | Invalid input (rejected with exit code 1) |
@@ -160,7 +174,7 @@ Behavior:
 | `date` | Strict 10-character `YYYY-MM-DD` string representing a real calendar date (checked via `datetime.date.fromisoformat`) | Wrong length or separator (`2026-3-1`, `2026/03/01`), impossible dates (`2026-02-30`, `2026-13-01`), empty string |
 | `month` | Strict 7-character `YYYY-MM` string with year `0001`..`9999` and month `01`..`12` | `2026-3`, `2026-00`, `2026-13`, full date `2026-03-10`, empty string |
 | `category` | Non-empty after trimming, 1 to 50 characters, normalized to lowercase; no commas, newlines, or control characters | Empty or whitespace-only, over 50 chars, contains `,`, `\n`, `\r`, or control characters |
-| `amount` / `limit` | Finite decimal number strictly greater than `0`, at most 2 decimal places (`12`, `12.5`, `12.50`) | `0`, `-5.00`, `12.345`, `NaN`, `Infinity`, `-Infinity`, `abc`, empty string |
+| `amount` / `limit` / `min-amount` | Finite decimal number strictly greater than `0`, at most 2 decimal places (`12`, `12.5`, `12.50`) | `0`, `-5.00`, `12.345`, `NaN`, `Infinity`, `-Infinity`, `abc`, empty string |
 | `description` | Non-empty after trimming, 1 to 200 characters; no newlines or control characters | Empty or whitespace-only, over 200 chars, contains `\n`, `\r`, or control characters |
 | CSV file | Existing UTF-8 file with exact header `date,category,amount,description` and valid 4-column rows | Missing file, wrong header, wrong column count on any row, invalid field on any row |
 
@@ -259,6 +273,30 @@ food | 25.00 | 100.00 | 75.00
 Total spent: 25.00
 ```
 Each `docker run --rm` starts a new container after the previous one is removed, and the third container reads the expense and budget saved by the first two containers.
+
+### A6. Filter expenses by minimum amount on `list` and `export-csv` (R9)
+
+Given the stored data from `A1` (`tmp_a1.json`):
+```text
+$ python -m expense_tracker --storage tmp_a1.json list --month 2026-03 --min-amount 45.50
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 120.00 | Monthly groceries
+2 | 2026-03-12 | food | 45.50 | Dinner out
+Total: 165.50
+
+$ python -m expense_tracker --storage tmp_a1.json list --month 2026-03 --category food --min-amount 100
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 120.00 | Monthly groceries
+Total: 120.00
+
+$ python -m expense_tracker --storage tmp_a1.json export-csv --file high.csv --month 2026-03 --min-amount 45.50
+Exported 2 expense(s) to high.csv
+
+$ python -m expense_tracker --storage tmp_a1.json list --min-amount 0
+(stderr) Error: Amount must be greater than 0.
+(exit code 1)
+```
+Exit code: `0` for the first three commands, `1` for the invalid `--min-amount`.
 
 ## 7. Scope Exclusions
 
