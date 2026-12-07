@@ -9,7 +9,7 @@ The codebase is organized as a single Python package (`expense_tracker/`) with u
 | `expense_tracker/__init__.py` | Package version metadata | `__version__ = "1.0.0"` | Standard library only |
 | `expense_tracker/models.py` | Constants, input validation, immutable domain records | `ValidationError`, `parse_date`, `parse_month`, `parse_category`, `parse_money`, `parse_description`, `Expense`, `Budget`, `CategorySummary`, `MonthlySummary` | `dataclasses`, `datetime`, `decimal` |
 | `expense_tracker/storage.py` | Abstract persistence contract plus JSON and in-memory backends | `StorageRepository(ABC)` (`load_expenses`, `save_expenses`, `load_budgets`, `save_budgets`), `JsonStorageRepository(path: Path)`, `InMemoryStorageRepository()` | `abc`, `json`, `pathlib`, `models` |
-| `expense_tracker/filters.py` | Composable expense filter criteria | `ExpenseFilter(ABC)` (`matches(expense: Expense) -> bool`), `MonthFilter(month: str)`, `CategoryFilter(category: str)`, `CompositeFilter(filters: tuple[ExpenseFilter, ...])` | `abc`, `models` |
+| `expense_tracker/filters.py` | Composable expense filter criteria | `ExpenseFilter(ABC)` (`matches(expense: Expense) -> bool`), `MonthFilter(month: str)`, `CategoryFilter(category: str)`, `MinAmountFilter(min_amount: str \| Decimal)`, `CompositeFilter(filters: tuple[ExpenseFilter, ...])` | `abc`, `decimal`, `models` |
 | `expense_tracker/csv_io.py` | Pure CSV reading and writing functions | `read_expenses_csv(path: Path) -> list[tuple[str, str, Decimal, str]]`, `write_expenses_csv(path: Path, expenses: list[Expense]) -> int` | `csv`, `decimal`, `pathlib`, `models` |
 | `expense_tracker/service.py` | Application use cases and monthly summary calculation | `ExpenseService(repository: StorageRepository)` (`add_expense`, `set_budget`, `list_expenses`, `get_monthly_summary`, `export_csv`, `import_csv`) | `decimal`, `pathlib`, `models`, `storage`, `filters`, `csv_io` |
 | `expense_tracker/cli.py` | Argument parsing, storage path resolution, text formatting | `resolve_storage_path(cli_storage: str | None) -> Path`, `build_parser() -> argparse.ArgumentParser`, `main(argv: list[str] | None = None) -> int` | `argparse`, `os`, `pathlib`, `sys`, `models`, `storage`, `filters`, `service` |
@@ -33,8 +33,8 @@ The codebase is organized as a single Python package (`expense_tracker/`) with u
 ### SOLID Principles
 
 - **SRP (Single Responsibility Principle)**: Input parsing and domain types live in `models.py`, JSON file serialization lives in `storage.py`, CSV parsing lives in `csv_io.py`, filtering lives in `filters.py`, business rules live in `service.py`, and text I/O lives in `cli.py`.
-- **OCP (Open/Closed Principle)**: Adding a new filter criterion only requires writing a new class implementing `ExpenseFilter`. `ExpenseService.list_expenses` and `ExpenseService.export_csv` stay closed to modification.
-- **LSP (Liskov Substitution Principle)**: `JsonStorageRepository` and `InMemoryStorageRepository` honor the exact contract of `StorageRepository`, returning empty lists when uninitialized and preserving all saved records. `MonthFilter`, `CategoryFilter`, and `CompositeFilter` all behave consistently as `ExpenseFilter`.
+- **OCP (Open/Closed Principle)**: Adding a new filter criterion only requires writing a new class implementing `ExpenseFilter`. Adding `MinAmountFilter` for `R9` extends `filters.py` without modifying `MonthFilter`, `CategoryFilter`, `CompositeFilter`, or `ExpenseService` (`list_expenses` and `export_csv` stay closed to modification).
+- **LSP (Liskov Substitution Principle)**: `JsonStorageRepository` and `InMemoryStorageRepository` honor the exact contract of `StorageRepository`, returning empty lists when uninitialized and preserving all saved records. `MonthFilter`, `CategoryFilter`, `MinAmountFilter`, and `CompositeFilter` all behave consistently as `ExpenseFilter`.
 - **ISP (Interface Segregation Principle)**: `StorageRepository` contains only expense and budget persistence operations. CSV import/export stays outside `StorageRepository` so `InMemoryStorageRepository` does not have to stub unrelated file export methods.
 - **DIP (Dependency Inversion Principle)**: `ExpenseService` depends on the `StorageRepository` abstraction passed into its constructor rather than instantiating `JsonStorageRepository` internally.
 
@@ -53,8 +53,8 @@ The codebase is organized as a single Python package (`expense_tracker/`) with u
 - **Problem**: `list` and `export-csv` accept optional filter flags that can grow in future revisions. Putting conditional `if/elif` chains inside `ExpenseService` mixes filtering logic into core service workflows and forces changes to `ExpenseService` whenever a new criterion appears.
 - **Participants**:
   - Strategy interface: `ExpenseFilter` (`filters.py`)
-  - Concrete strategies: `MonthFilter` and `CategoryFilter` (`filters.py`)
-  - Context: `ExpenseService` (`service.py`), using the filter inside `list_expenses` and `export_csv`
+  - Concrete strategies: `MonthFilter`, `CategoryFilter`, and `MinAmountFilter` (`filters.py`)
+  - Context: `ExpenseService` (`service.py`), using the filter inside `list_expenses` and `export_csv` without needing changes when new strategies are added
 - **Benefit**: Keeps each filter rule small and independent (SRP) and allows adding new filters without touching `ExpenseService` (OCP).
 - **Simpler alternative**: A single helper function `matches_filter(expense, month=None, category=None)` with plain `if` checks. If the filter set stayed permanently fixed at two flags, that helper would need fewer classes (KISS).
 
@@ -63,7 +63,7 @@ The codebase is organized as a single Python package (`expense_tracker/`) with u
 - **Problem**: A user can pass zero filters, one filter (`--month` or `--category`), or several filters together. Handling `None`, a single filter, and a list of filters differently spreads branching checks across `cli.py` and `service.py`.
 - **Participants**:
   - Component interface: `ExpenseFilter` (`filters.py`)
-  - Leaf components: `MonthFilter`, `CategoryFilter`
+  - Leaf components: `MonthFilter`, `CategoryFilter`, `MinAmountFilter`
   - Composite: `CompositeFilter(filters: tuple[ExpenseFilter, ...])`, which implements `ExpenseFilter.matches` by returning `True` when all child filters match (`all(f.matches(expense) for f in self._filters)`).
 - **Benefit**: `ExpenseService` always accepts a single `ExpenseFilter` instance (using an empty `CompositeFilter(())` when no flags are set), keeping service signatures uniform (LSP, One level of abstraction).
 - **Simpler alternative**: Passing `list[ExpenseFilter]` directly to `ExpenseService` and evaluating `all(f.matches(e) for f in filters)` inside the service. Because filters only combine with logical AND, a plain list is simpler; `CompositeFilter` is kept here because it takes about ten lines of code and gives `ExpenseService` a uniform single-object parameter.
@@ -128,6 +128,20 @@ Every step must pass its unit tests before moving to the next step.
   2. `docker run --rm --entrypoint python expense-tracker:1.0.0 -m unittest discover -s tests -v`
   3. Volume persistence check across container replacement (`A5`).
 - **Review gate**: Pause and wait for human approval before merging `feature/docker-and-docs` into `develop` with `--no-ff`.
+
+### Step 7 (Post-release `v1.1.0`): Minimum amount filter strategy (`R9`)
+- **Branch**: `feature/min-amount-filter` (from `develop`)
+- **Files**: `requirements.md`, `implementation-plan.md`, `expense_tracker/filters.py`, `expense_tracker/cli.py`, `README.md`, `tests/test_service.py`, `tests/test_cli.py`
+- **Requirements covered**: `R9`, acceptance scenario `A6`
+- **Details**:
+  - Add `MinAmountFilter(min_amount: str | Decimal)` in `expense_tracker/filters.py` as a new concrete Strategy extending `ExpenseFilter` (validating via `parse_money` and matching `expense.amount >= self._min_amount`), leaving `MonthFilter`, `CategoryFilter`, `CompositeFilter`, and `ExpenseService` untouched (OCP).
+  - Wire optional `--min-amount` in `expense_tracker/cli.py` for `list` and `export-csv`, composed via `CompositeFilter` alongside `--month` and `--category`.
+  - Update `README.md` and add unit and CLI tests for `R9` and `A6`.
+- **Verification**:
+  1. `python -m unittest discover -s tests -v`
+  2. `docker build -t expense-tracker:1.1.0 .`
+  3. `docker run --rm --entrypoint python expense-tracker:1.1.0 -m unittest discover -s tests -v`
+- **Review gate**: Pause and wait for human approval before merging `feature/min-amount-filter` into `develop` with `--no-ff`.
 
 ## 5. GitFlow Rules
 
