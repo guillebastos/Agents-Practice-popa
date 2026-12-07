@@ -1,0 +1,133 @@
+commit 2006ebeb51b2cb266c2a046a749d78de6ea3aed0
+Author: Willy <bmguille55@gmail.com>
+Date:   Mon Dec 7 22:52:45 2026 +0000
+
+    Return (expenses, total) from ExpenseService.list_expenses
+
+diff --git a/expense_tracker/cli.py b/expense_tracker/cli.py
+index e4a891d..294b2c4 100644
+--- a/expense_tracker/cli.py
++++ b/expense_tracker/cli.py
+@@ -1,6 +1,7 @@
+ """Command-line interface, argument parsing, and plain-text formatting."""
+ 
+ import argparse
++from decimal import Decimal
+ import os
+ from pathlib import Path
+ import sys
+@@ -12,7 +13,7 @@ from expense_tracker.filters import (
+     MonthFilter,
+ )
+ from expense_tracker.models import Expense, MonthlySummary, ValidationError
+-from expense_tracker.service import ZERO_MONEY, ExpenseService
++from expense_tracker.service import ExpenseService
+ from expense_tracker.storage import JsonStorageRepository
+ 
+ STORAGE_ENV_VAR = "EXPENSE_TRACKER_STORAGE"
+@@ -124,18 +125,16 @@ def _require_file_path(raw_path: str) -> Path:
+     return Path(cleaned)
+ 
+ 
+-def _format_expense_list(expenses: list[Expense]) -> str:
++def _format_expense_list(expenses: list[Expense], total: Decimal) -> str:
+     if not expenses:
+-        return "No expenses found.\nTotal: 0.00"
++        return f"No expenses found.\nTotal: {total:.2f}"
+ 
+     lines = ["ID | Date | Category | Amount | Description"]
+-    total = ZERO_MONEY
+     for expense in expenses:
+         lines.append(
+             f"{expense.id} | {expense.date} | {expense.category} | "
+             f"{expense.amount:.2f} | {expense.description}"
+         )
+-        total += expense.amount
+     lines.append(f"Total: {total:.2f}")
+     return "\n".join(lines)
+ 
+@@ -185,8 +184,8 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
+ 
+     if args.command == "list":
+         expense_filter = _build_filter(args.month, args.category)
+-        expenses = service.list_expenses(expense_filter)
+-        return _format_expense_list(expenses)
++        expenses, total = service.list_expenses(expense_filter)
++        return _format_expense_list(expenses, total)
+ 
+     if args.command == "summary":
+         summary = service.get_monthly_summary(
+diff --git a/expense_tracker/service.py b/expense_tracker/service.py
+index cf2aebc..b1044ed 100644
+--- a/expense_tracker/service.py
++++ b/expense_tracker/service.py
+@@ -86,9 +86,13 @@ class ExpenseService:
+     def list_expenses(
+         self,
+         expense_filter: ExpenseFilter = EMPTY_FILTER,
+-    ) -> list[Expense]:
+-        """Return stored expenses matching expense_filter sorted by (date, id)."""
+-        return self._filter_and_sort_expenses(expense_filter)
++    ) -> tuple[list[Expense], Decimal]:
++        """Return matching expenses sorted by (date, id) and their total amount."""
++        matching = self._filter_and_sort_expenses(expense_filter)
++        total = sum((expense.amount for expense in matching), ZERO_MONEY).quantize(
++            MONEY_QUANTUM
++        )
++        return matching, total
+ 
+     def get_monthly_summary(
+         self,
+diff --git a/tests/test_csv_io.py b/tests/test_csv_io.py
+index 9773964..76946fe 100644
+--- a/tests/test_csv_io.py
++++ b/tests/test_csv_io.py
+@@ -140,8 +140,9 @@ class TestServiceCsvIntegration(unittest.TestCase):
+         imported_count = target_service.import_csv(export_path)
+         self.assertEqual(imported_count, 2)
+ 
+-        stored = target_service.list_expenses()
++        stored, total = target_service.list_expenses()
+         self.assertEqual([e.id for e in stored], [1, 2, 3])
++        self.assertEqual(total, Decimal("180.50"))
+         self.assertEqual(stored[1].date, "2026-03-05")
+         self.assertEqual(stored[2].date, "2026-03-12")
+ 
+diff --git a/tests/test_service.py b/tests/test_service.py
+index 04a3bb9..3616a7e 100644
+--- a/tests/test_service.py
++++ b/tests/test_service.py
+@@ -101,21 +101,30 @@ class TestExpenseServiceCore(unittest.TestCase):
+         self.assertEqual(self.repo.load_budgets(), [])
+ 
+     def test_list_expenses_sorts_by_date_then_id_and_supports_custom_filter(self) -> None:
++        empty_items, empty_total = self.service.list_expenses()
++        self.assertEqual(empty_items, [])
++        self.assertEqual(empty_total, Decimal("0.00"))
++
+         e1 = self.service.add_expense("2026-03-15", "transport", "18.00", "Bus")
+         e2 = self.service.add_expense("2026-03-05", "food", "20.00", "Breakfast")
+         e3 = self.service.add_expense("2026-03-05", "food", "50.00", "Groceries")
+         e4 = self.service.add_expense("2026-04-01", "food", "15.00", "April lunch")
+ 
+-        all_sorted = self.service.list_expenses()
++        all_sorted, all_total = self.service.list_expenses()
+         self.assertEqual([e.id for e in all_sorted], [e2.id, e3.id, e1.id, e4.id])
++        self.assertEqual(all_total, Decimal("103.00"))
+ 
+-        march_food = self.service.list_expenses(
++        march_food, march_food_total = self.service.list_expenses(
+             CompositeFilter((MonthFilter("2026-03"), CategoryFilter("FOOD")))
+         )
+         self.assertEqual([e.id for e in march_food], [e2.id, e3.id])
++        self.assertEqual(march_food_total, Decimal("70.00"))
+ 
+-        high_value = self.service.list_expenses(_MinAmountFilter(Decimal("25.00")))
++        high_value, high_value_total = self.service.list_expenses(
++            _MinAmountFilter(Decimal("25.00"))
++        )
+         self.assertEqual([e.id for e in high_value], [e3.id])
++        self.assertEqual(high_value_total, Decimal("50.00"))
+ 
+     def test_monthly_summary_covers_budget_only_overspend_and_no_budget(self) -> None:
+         self.service.add_expense("2026-03-05", "Food", "120.00", "Monthly groceries")
