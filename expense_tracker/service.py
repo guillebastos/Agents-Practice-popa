@@ -1,7 +1,9 @@
 """Application use cases for expense tracking and monthly budgeting."""
 
 from decimal import Decimal
+from pathlib import Path
 
+from expense_tracker.csv_io import read_expenses_csv, write_expenses_csv
 from expense_tracker.filters import (
     CategoryFilter,
     CompositeFilter,
@@ -140,6 +142,36 @@ class ExpenseService:
             categories=tuple(category_summaries),
             total_spent=total_spent.quantize(MONEY_QUANTUM),
         )
+
+    def export_csv(
+        self,
+        path: Path,
+        expense_filter: ExpenseFilter = EMPTY_FILTER,
+    ) -> int:
+        """Export filtered expenses sorted by (date, id) to a CSV file."""
+        matching = self._filter_and_sort_expenses(expense_filter)
+        return write_expenses_csv(path, matching)
+
+    def import_csv(self, path: Path) -> int:
+        """Validate all rows in a CSV file and save them atomically."""
+        parsed_rows = read_expenses_csv(path)
+        existing_expenses = self._repository.load_expenses()
+        if not parsed_rows:
+            return 0
+
+        next_id = max((expense.id for expense in existing_expenses), default=0) + 1
+        for offset, (date, category, amount, description) in enumerate(parsed_rows):
+            existing_expenses.append(
+                Expense(
+                    id=next_id + offset,
+                    date=date,
+                    category=category,
+                    amount=amount,
+                    description=description,
+                )
+            )
+        self._repository.save_expenses(existing_expenses)
+        return len(parsed_rows)
 
     def _filter_and_sort_expenses(
         self,
