@@ -10,6 +10,7 @@ from expense_tracker.filters import (
     CategoryFilter,
     CompositeFilter,
     ExpenseFilter,
+    MinAmountFilter,
     MonthFilter,
 )
 from expense_tracker.models import Expense, MonthlySummary, ValidationError
@@ -81,6 +82,12 @@ def build_parser() -> argparse.ArgumentParser:
     )
     list_parser.add_argument("--month", default=None, help="Filter by month (YYYY-MM).")
     list_parser.add_argument("--category", default=None, help="Filter by category.")
+    list_parser.add_argument(
+        "--min-amount",
+        dest="min_amount",
+        default=None,
+        help="Filter by minimum amount (inclusive, max 2 dp).",
+    )
 
     summary_parser = subparsers.add_parser(
         "summary",
@@ -98,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
     export_parser.add_argument("--file", dest="file_path", required=True, help="Output CSV path.")
     export_parser.add_argument("--month", default=None, help="Filter by month (YYYY-MM).")
     export_parser.add_argument("--category", default=None, help="Filter by category.")
+    export_parser.add_argument(
+        "--min-amount",
+        dest="min_amount",
+        default=None,
+        help="Filter by minimum amount (inclusive, max 2 dp).",
+    )
 
     import_parser = subparsers.add_parser(
         "import-csv",
@@ -109,12 +122,18 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _build_filter(month: str | None, category: str | None) -> ExpenseFilter:
+def _build_filter(
+    month: str | None,
+    category: str | None,
+    min_amount: str | None = None,
+) -> ExpenseFilter:
     filters: list[ExpenseFilter] = []
     if month is not None:
         filters.append(MonthFilter(month))
     if category is not None:
         filters.append(CategoryFilter(category))
+    if min_amount is not None:
+        filters.append(MinAmountFilter(min_amount))
     return CompositeFilter(tuple(filters))
 
 
@@ -183,7 +202,7 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
         return f"Set budget for {budget.month} [{budget.category}]: {budget.limit:.2f}"
 
     if args.command == "list":
-        expense_filter = _build_filter(args.month, args.category)
+        expense_filter = _build_filter(args.month, args.category, args.min_amount)
         expenses, total = service.list_expenses(expense_filter)
         return _format_expense_list(expenses, total)
 
@@ -196,7 +215,7 @@ def _execute_command(args: argparse.Namespace, service: ExpenseService) -> str:
 
     if args.command == "export-csv":
         csv_path = _require_file_path(args.file_path)
-        expense_filter = _build_filter(args.month, args.category)
+        expense_filter = _build_filter(args.month, args.category, args.min_amount)
         count = service.export_csv(csv_path, expense_filter)
         return f"Exported {count} expense(s) to {args.file_path}"
 

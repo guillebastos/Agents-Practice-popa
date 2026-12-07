@@ -25,9 +25,9 @@ Set or overwrite a monthly category budget:
 python -m expense_tracker budget --month 2026-03 --category food --limit 150.00
 ```
 
-List and filter expenses:
+List and filter expenses (optional `--month`, `--category`, and `--min-amount` combined via AND):
 ```bash
-python -m expense_tracker list --month 2026-03 --category food
+python -m expense_tracker list --month 2026-03 --category food --min-amount 45.50
 ```
 
 View a monthly summary with remaining budgets:
@@ -35,9 +35,9 @@ View a monthly summary with remaining budgets:
 python -m expense_tracker summary --month 2026-03
 ```
 
-Export expenses to CSV:
+Export expenses to CSV (supports the same optional `--month`, `--category`, and `--min-amount` filters):
 ```bash
-python -m expense_tracker export-csv --file out.csv --month 2026-03 --category food
+python -m expense_tracker export-csv --file out.csv --month 2026-03 --category food --min-amount 45.50
 ```
 
 Import expenses atomically from CSV:

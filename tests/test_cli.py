@@ -301,6 +301,99 @@ class TestAcceptanceScenarios(unittest.TestCase):
             "Total: 165.50\n",
         )
 
+    def test_a6_min_amount_filter_on_list_and_export_csv(self) -> None:
+        self._seed_a1_data()
+
+        code, out, err = run_cli(
+            [
+                "--storage",
+                self.store_a1,
+                "list",
+                "--month",
+                "2026-03",
+                "--min-amount",
+                "45.50",
+            ]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(
+            out,
+            "ID | Date | Category | Amount | Description\n"
+            "1 | 2026-03-05 | food | 120.00 | Monthly groceries\n"
+            "2 | 2026-03-12 | food | 45.50 | Dinner out\n"
+            "Total: 165.50\n",
+        )
+
+        code, out, err = run_cli(
+            [
+                "--storage",
+                self.store_a1,
+                "list",
+                "--month",
+                "2026-03",
+                "--category",
+                "food",
+                "--min-amount",
+                "100",
+            ]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(
+            out,
+            "ID | Date | Category | Amount | Description\n"
+            "1 | 2026-03-05 | food | 120.00 | Monthly groceries\n"
+            "Total: 120.00\n",
+        )
+
+        high_csv = self.base_path / "high.csv"
+        code, out, err = run_cli(
+            [
+                "--storage",
+                self.store_a1,
+                "export-csv",
+                "--file",
+                str(high_csv),
+                "--month",
+                "2026-03",
+                "--min-amount",
+                "45.50",
+            ]
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        self.assertEqual(out, f"Exported 2 expense(s) to {high_csv}\n")
+        self.assertEqual(
+            high_csv.read_text(encoding="utf-8"),
+            "date,category,amount,description\n"
+            "2026-03-05,food,120.00,Monthly groceries\n"
+            "2026-03-12,food,45.50,Dinner out\n",
+        )
+
+        for invalid_argv, expected_err in (
+            (
+                ["--storage", self.store_a1, "list", "--min-amount", "0"],
+                "Error: Amount must be greater than 0.\n",
+            ),
+            (
+                [
+                    "--storage",
+                    self.store_a1,
+                    "export-csv",
+                    "--file",
+                    str(self.base_path / "unused.csv"),
+                    "--min-amount",
+                    "1.234",
+                ],
+                "Error: Amount must have at most 2 decimal places.\n",
+            ),
+        ):
+            code, out, err = run_cli(invalid_argv)
+            self.assertEqual(code, 1)
+            self.assertEqual(out, "")
+            self.assertEqual(err, expected_err)
+
 
 class TestCliEdgeCasesAndSubprocess(unittest.TestCase):
     def setUp(self) -> None:
