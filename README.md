@@ -1,4 +1,4 @@
-# Expense Tracker (v1.0.0)
+# Expense Tracker (v1.1.0)
 
 Command-line application for tracking daily expenses and monthly category budgets in a local JSON file using Python 3.13 and the standard library only.
 
@@ -62,13 +62,13 @@ python -m unittest discover -s tests -v
 ### Build the Image
 
 ```bash
-docker build -t expense-tracker:1.0.0 .
+docker build -t expense-tracker:1.1.0 .
 ```
 
 ### Run Unit Tests Inside Docker
 
 ```bash
-docker run --rm --entrypoint python expense-tracker:1.0.0 -m unittest discover -s tests -v
+docker run --rm --entrypoint python expense-tracker:1.1.0 -m unittest discover -s tests -v
 ```
 
 ### Persist Data Across Container Replacement
@@ -77,9 +77,9 @@ The image sets `EXPENSE_TRACKER_STORAGE=/data/store.json` and declares `/data` a
 
 ```bash
 docker volume create expense-data
-docker run --rm -v expense-data:/data expense-tracker:1.0.0 add --date 2026-03-10 --category food --amount 25.00 --description "Supermarket"
-docker run --rm -v expense-data:/data expense-tracker:1.0.0 budget --month 2026-03 --category food --limit 100.00
-docker run --rm -v expense-data:/data expense-tracker:1.0.0 summary --month 2026-03
+docker run --rm -v expense-data:/data expense-tracker:1.1.0 add --date 2026-03-10 --category food --amount 25.00 --description "Supermarket"
+docker run --rm -v expense-data:/data expense-tracker:1.1.0 budget --month 2026-03 --category food --limit 100.00
+docker run --rm -v expense-data:/data expense-tracker:1.1.0 summary --month 2026-03
 ```
 
 Expected output of the third container:
