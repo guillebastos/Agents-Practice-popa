@@ -1,0 +1,55 @@
+=== git tag -n ===
+v1.0.0          Release v1.0.0
+v1.1.0          Release v1.1.0
+
+=== git log --graph --decorate --oneline --all (at v1.1.0) ===
+*   159d6aa (develop) Merge release/1.1.0 back into develop
+|\  
+| | *   47ead01 (HEAD -> main, tag: v1.1.0) Merge release/1.1.0 into main
+| | |\  
+| | |/  
+| |/|   
+| * | 1e617c6 (release/1.1.0) Bump version to 1.1.0 for release
+|/ /  
+* |   9d948df Merge feature/min-amount-filter into develop
+|\ \  
+| * | 28306a3 (feature/min-amount-filter) Implement MinAmountFilter strategy, CLI --min-amount flag, docs, and tests
+| * | 40c1d8e Document R9 min-amount filter in requirements and implementation plan
+|/ /  
+| *   16093aa (tag: v1.0.0) Merge release/1.0.0 into main
+| |\  
+| |/  
+|/|   
+* |   a5ce8ef (release/1.0.0) Merge feature/docker-and-docs into develop
+|\ \  
+| * | 3a8c380 (feature/docker-and-docs) Add Docker packaging, .dockerignore, and README documentation
+|/ /  
+* |   e864ebf Merge feature/service-csv-and-cli into develop
+|\ \  
+| * | 2006ebe (feature/service-csv-and-cli) Return (expenses, total) from ExpenseService.list_expenses
+| * | e6f2440 Add CLI interface, module entrypoint, and acceptance tests
+| * | 9fe9f69 Add CSV import/export helpers, service integration, and tests
+| * | 30f511c Add filter strategies, core expense service, and unit tests
+|/ /  
+* |   2cad2b6 Merge feature/domain-and-storage into develop
+|\ \  
+| |/  
+|/|   
+| * b795043 (feature/domain-and-storage) Add storage repository abstraction, JSON/in-memory backends, and tests
+| * 622322c Add domain models, validators, and unit tests
+|/  
+* 8678fa4 Add initial requirements and implementation plan
+
+=== git diff v1.0.0..v1.1.0 --stat ===
+ README.md                   | 20 +++++-----
+ expense_tracker/__init__.py |  2 +-
+ expense_tracker/cli.py      | 25 ++++++++++--
+ expense_tracker/filters.py  | 16 ++++++++
+ implementation-plan.md      | 26 ++++++++++---
+ requirements.md             | 48 ++++++++++++++++++++---
+ tests/test_cli.py           | 93 +++++++++++++++++++++++++++++++++++++++++++++
+ tests/test_models.py        |  2 +-
+ tests/test_service.py       | 24 ++++++++++++
+ 9 files changed, 230 insertions(+), 26 deletions(-)
+
+Note: expense_tracker/service.py had 0 lines changed between v1.0.0 and v1.1.0.

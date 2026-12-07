@@ -1,0 +1,47 @@
+Independent Docker Verification Log (Docker 29.10.1, image expense-tracker:1.1.0)
+
+=== 1. Unit Tests Inside Docker Image ===
+$ docker run --rm --entrypoint python expense-tracker:1.1.0 -m unittest discover -s tests -v
+...
+Ran 58 tests in 0.974s
+OK
+
+=== 2. Acceptance Scenario A5: Data Surviving Container Replacement ===
+$ docker volume create expense-data
+expense-data
+
+# Container 1 adds expense #1, then is explicitly removed
+$ docker run --name tracker-v1 -v expense-data:/data expense-tracker:1.1.0 add --date 2026-03-10 --category food --amount 25.00 --description "Supermarket"
+Added expense #1: 2026-03-10 | food | 25.00 | Supermarket
+$ docker rm tracker-v1
+tracker-v1
+
+# Container 2 sets monthly budget, then is explicitly removed
+$ docker run --name tracker-v2 -v expense-data:/data expense-tracker:1.1.0 budget --month 2026-03 --category food --limit 100.00
+Set budget for 2026-03 [food]: 100.00
+$ docker rm tracker-v2
+tracker-v2
+
+# Container 3 adds expense #2, then is explicitly removed
+$ docker run --name tracker-v3 -v expense-data:/data expense-tracker:1.1.0 add --date 2026-03-12 --category transport --amount 12.00 --description "Metro"
+Added expense #2: 2026-03-12 | transport | 12.00 | Metro
+$ docker rm tracker-v3
+tracker-v3
+
+# Container 4 reads monthly summary from the volume after containers 1-3 were deleted
+$ docker run --rm --name tracker-v4 -v expense-data:/data expense-tracker:1.1.0 summary --month 2026-03
+Month: 2026-03
+Category | Spent | Budget | Remaining
+food | 25.00 | 100.00 | 75.00
+transport | 12.00 | N/A | N/A
+Total spent: 37.00
+
+# Container 5 verifies R9 (--min-amount) inside Docker on the persisted volume data
+$ docker run --rm --name tracker-v5 -v expense-data:/data expense-tracker:1.1.0 list --min-amount 20.00
+ID | Date | Category | Amount | Description
+1 | 2026-03-10 | food | 25.00 | Supermarket
+Total: 25.00
+
+# Cleanup
+$ docker volume rm expense-data
+expense-data
