@@ -27,7 +27,7 @@ from expense_tracker.models import (
 
 class TestPackageAndConstants(unittest.TestCase):
     def test_version_and_constants(self) -> None:
-        self.assertEqual(__version__, "1.0.0")
+        self.assertEqual(__version__, "1.1.0")
         self.assertEqual(DATE_LENGTH, 10)
         self.assertEqual(MONTH_LENGTH, 7)
         self.assertEqual(MAX_CATEGORY_LENGTH, 50)

@@ -7,6 +7,7 @@ from expense_tracker.filters import (
     CategoryFilter,
     CompositeFilter,
     ExpenseFilter,
+    MinAmountFilter,
     MonthFilter,
 )
 from expense_tracker.models import Expense, ValidationError
@@ -52,6 +53,21 @@ class TestFilters(unittest.TestCase):
         self.assertTrue(combined.matches(self.expense))
         mismatch = CompositeFilter((MonthFilter("2026-03"), CategoryFilter("books")))
         self.assertFalse(mismatch.matches(self.expense))
+
+    def test_min_amount_filter(self) -> None:
+        self.assertTrue(MinAmountFilter("24.50").matches(self.expense))
+        self.assertTrue(MinAmountFilter(Decimal("20")).matches(self.expense))
+        self.assertFalse(MinAmountFilter("24.51").matches(self.expense))
+
+        combined = CompositeFilter(
+            (MonthFilter("2026-03"), CategoryFilter("food"), MinAmountFilter("24.5"))
+        )
+        self.assertTrue(combined.matches(self.expense))
+
+        for bad_value in ("0", "-5", "1.234", "1e2", "abc"):
+            with self.subTest(bad_value=bad_value):
+                with self.assertRaises(ValidationError):
+                    MinAmountFilter(bad_value)
 
 
 class TestExpenseServiceCore(unittest.TestCase):
@@ -125,6 +141,14 @@ class TestExpenseServiceCore(unittest.TestCase):
         )
         self.assertEqual([e.id for e in high_value], [e3.id])
         self.assertEqual(high_value_total, Decimal("50.00"))
+
+        combined_min, combined_min_total = self.service.list_expenses(
+            CompositeFilter(
+                (MonthFilter("2026-03"), CategoryFilter("food"), MinAmountFilter("20.00"))
+            )
+        )
+        self.assertEqual([e.id for e in combined_min], [e2.id, e3.id])
+        self.assertEqual(combined_min_total, Decimal("70.00"))
 
     def test_monthly_summary_covers_budget_only_overspend_and_no_budget(self) -> None:
         self.service.add_expense("2026-03-05", "Food", "120.00", "Monthly groceries")

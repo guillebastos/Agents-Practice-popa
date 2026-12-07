@@ -1,11 +1,13 @@
 """Composable filter strategies for expense queries."""
 
 from abc import ABC, abstractmethod
+from decimal import Decimal
 
 from expense_tracker.models import (
     MONTH_LENGTH,
     Expense,
     parse_category,
+    parse_money,
     parse_month,
 )
 
@@ -58,3 +60,17 @@ class CompositeFilter(ExpenseFilter):
 
     def matches(self, expense: Expense) -> bool:
         return all(child.matches(expense) for child in self._filters)
+
+
+class MinAmountFilter(ExpenseFilter):
+    """Matches expenses whose amount is greater than or equal to min_amount."""
+
+    def __init__(self, min_amount: str | Decimal) -> None:
+        self._min_amount = parse_money(min_amount)
+
+    @property
+    def min_amount(self) -> Decimal:
+        return self._min_amount
+
+    def matches(self, expense: Expense) -> bool:
+        return expense.amount >= self._min_amount
