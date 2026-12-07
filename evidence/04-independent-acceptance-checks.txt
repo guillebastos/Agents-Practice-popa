@@ -1,0 +1,93 @@
+Independent Verification Log (checked on branch main, tag v1.1.0, Windows PowerShell 5.1, Python 3.13.7)
+
+=== 1. Local Unit Test Suite ===
+Command: python -m unittest discover -s tests -v
+Result:
+Ran 58 tests in 0.888s
+OK
+
+=== 2. Acceptance Scenario A1 (Add, Budget, Monthly Summary) ===
+$ python -m expense_tracker --storage a1.json add --date 2026-03-05 --category Food --amount 120.00 --description "Monthly groceries"
+Added expense #1: 2026-03-05 | food | 120.00 | Monthly groceries  (exit=0)
+
+$ python -m expense_tracker --storage a1.json add --date 2026-03-12 --category food --amount 45.50 --description "Dinner out"
+Added expense #2: 2026-03-12 | food | 45.50 | Dinner out  (exit=0)
+
+$ python -m expense_tracker --storage a1.json add --date 2026-03-15 --category Transport --amount 18.00 --description "Bus pass"
+Added expense #3: 2026-03-15 | transport | 18.00 | Bus pass  (exit=0)
+
+$ python -m expense_tracker --storage a1.json budget --month 2026-03 --category food --limit 150.00
+Set budget for 2026-03 [food]: 150.00  (exit=0)
+
+$ python -m expense_tracker --storage a1.json budget --month 2026-03 --category books --limit 40.00
+Set budget for 2026-03 [books]: 40.00  (exit=0)
+
+$ python -m expense_tracker --storage a1.json summary --month 2026-03
+Month: 2026-03
+Category | Spent | Budget | Remaining
+books | 0.00 | 40.00 | 40.00
+food | 165.50 | 150.00 | -15.50
+transport | 18.00 | N/A | N/A
+Total spent: 183.50
+(exit=0)
+
+=== 3. Acceptance Scenario A2 (Filter List with --storage after subcommand) ===
+$ python -m expense_tracker list --storage a1.json --month 2026-03 --category FOOD
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 120.00 | Monthly groceries
+2 | 2026-03-12 | food | 45.50 | Dinner out
+Total: 165.50
+(exit=0)
+
+=== 4. Acceptance Scenario A3 (Reject Invalid Inputs Without Mutating Storage) ===
+$ python -m expense_tracker --storage a1.json add --date 2026-02-30 --category food --amount 10 --description "Bad date"
+(stderr) Error: Invalid date '2026-02-30'. Expected YYYY-MM-DD.  (exit=1)
+
+$ python -m expense_tracker --storage a1.json add --date 2026-03-20 --category food --amount -5 --description "Negative"
+(stderr) Error: Amount must be greater than 0.  (exit=1)
+
+$ python -m expense_tracker --storage a1.json add --date 2026-03-20 --category food --amount 1.234 --description "Too precise"
+(stderr) Error: Amount must have at most 2 decimal places.  (exit=1)
+
+Follow-up list confirmed only IDs 1, 2, 3 remained (Total: 183.50, exit=0).
+
+=== 5. Acceptance Scenario A4 (CSV Export, Import, and UTF-8 BOM vs No-BOM Check) ===
+$ python -m expense_tracker --storage a1.json export-csv --file out.csv --month 2026-03 --category food
+Exported 2 expense(s) to ...\out.csv  (exit=0)
+
+$ python -m expense_tracker --storage a4.json import-csv --file out.csv
+Imported 2 expense(s) from ...\out.csv  (exit=0)
+
+5a. Real environment finding (UTF-8 WITH BOM written by PowerShell 5.1 Set-Content -Encoding UTF8):
+$ python -m expense_tracker --storage a4.json import-csv --file bad.csv
+(stderr) Error: Line 1: Invalid CSV header. Expected 'date,category,amount,description'.  (exit=1)
+Cause: csv_io.py uses encoding="utf-8" instead of "utf-8-sig", so a leading U+FEFF BOM breaks the header match on Line 1.
+
+5b. UTF-8 WITHOUT BOM (standard Unix/Python UTF-8):
+$ python -m expense_tracker --storage a4_clean.json import-csv --file bad_nobom.csv
+(stderr) Error: Line 3: Amount must be greater than 0.  (exit=1)
+Follow-up list on a4_clean.json:
+No expenses found.
+Total: 0.00  (exit=0)  -> confirms atomic rejection.
+
+=== 6. Acceptance Scenario A6 (R9 --min-amount Filter) ===
+$ python -m expense_tracker --storage a1.json list --month 2026-03 --min-amount 45.50
+ID | Date | Category | Amount | Description
+1 | 2026-03-05 | food | 120.00 | Monthly groceries
+2 | 2026-03-12 | food | 45.50 | Dinner out
+Total: 165.50  (exit=0)
+
+$ python -m expense_tracker --storage a1.json export-csv --file min.csv --min-amount 50
+Exported 1 expense(s) to ...\min.csv  (exit=0)
+Contents of min.csv:
+date,category,amount,description
+2026-03-05,food,120.00,Monthly groceries
+
+$ python -m expense_tracker --storage a1.json list --min-amount 0
+(stderr) Error: Amount must be greater than 0.  (exit=1)
+
+=== 7. Edge Probe: Whitespace Around --file ===
+$ python -m expense_tracker --storage a1.json export-csv --file " ...\trimmed.csv " --min-amount 100
+Exported 1 expense(s) to  ...\trimmed.csv   (exit=0)
+Trimmed file exists: True
+Note: cli.py strips args.file_path via _require_file_path for disk I/O, but prints the raw unstripped args.file_path in stdout.
