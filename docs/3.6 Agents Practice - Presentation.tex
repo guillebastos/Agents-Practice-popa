@@ -1,0 +1,346 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Vectorial modern sans-serif + monospace with crisp lining figures (zero bitmap PK fonts)
+\usepackage[sfdefault,book,lining]{FiraSans}
+\usepackage[scaled=0.86]{FiraMono}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+
+% Cohesive restrained palette (matching Report: off-white + graphite + navy accent)
+\definecolor{canvas}{HTML}{FAFAFA}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{accent}{HTML}{1E3A5F}
+\definecolor{tint}{HTML}{F1F5F9}
+\definecolor{hairline}{HTML}{CBD5E1}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+
+\setbeamercolor{background canvas}{bg=canvas}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{alerted text}{fg=accent}
+\setbeamercolor{frametitle}{fg=ink,bg=canvas}
+\setbeamercolor{footline}{fg=muted}
+
+% Generous margins for Swiss/editorial feel
+\setbeamersize{text margin left=1.15cm,text margin right=1.15cm}
+
+% Clean typographic header (no heavy colored banner)
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.35cm}%
+  \begin{minipage}{\textwidth}
+    {\large\bfseries\color{ink}\insertframetitle}\hfill{\scriptsize\color{muted}HPI -- Unit 3}\par
+    \vspace{4pt}%
+    {\color{hairline}\hrule height 0.5pt}%
+  \end{minipage}%
+  \vspace{0.12cm}%
+}
+
+% Minimal discrete footer
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox to \paperwidth{%
+    \hspace{1.15cm}\scriptsize\color{muted}Expense Tracker \textbar{} Agents Practice%
+    \hfill\insertframenumber\,/\,\inserttotalframenumber\hspace{1.15cm}%
+  }\vspace{0.3cm}%
+}
+
+% Clean bullet markers (no heavy default triangles)
+\setbeamertemplate{itemize item}{\textcolor{accent}{\raisebox{0.18ex}{\tiny$\bullet$}}}
+\setbeamertemplate{itemize subitem}{\textcolor{muted}{--}}
+\setbeamertemplate{enumerate item}{\textbf{\color{accent}\insertenumlabel.}}
+\setlength{\leftmargini}{1.2em}
+\setlength{\leftmarginii}{1.1em}
+
+% Subtle inline code macro
+\newcommand{\code}[1]{\textcolor{accent!90!ink}{\ttfamily #1}}
+
+% Clean left-accent editorial card (frame hidden prevents right-edge artifact)
+\newtcolorbox{slidecard}[1][]{
+  enhanced,
+  frame hidden,
+  colback=tint,
+  borderline west={2.5pt}{0pt}{accent},
+  arc=0pt,
+  left=10pt,right=10pt,top=6pt,bottom=6pt,
+  fonttitle=\bfseries\small,
+  coltitle=accent,
+  attach title to upper={\par\vspace{3pt}},
+  before skip=3pt,after skip=5pt,
+  title={#1}
+}
+
+% Clean code blocks (no harsh outer cage)
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\fontsize{7.2}{9.2}\selectfont\color{ink},
+  keywordstyle=\bfseries\color{accent},
+  commentstyle=\itshape\color{muted},
+  backgroundcolor=\color{tint},
+  frame=leftline,
+  framerule=2pt,
+  rulecolor=\color{accent},
+  framesep=6pt,
+  xleftmargin=2pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fixed
+}
+
+\begin{document}
+
+% ----------------------------------------------------------------------
+% Slide 1: Editorial Cover
+% ----------------------------------------------------------------------
+\begin{frame}[plain]
+  \vspace*{1.45cm}
+  {\footnotesize\color{muted}\MakeUppercase{Habilidades Profesionales para Ingenieros \quad\textbar\quad Unit 3 \quad\textbar\quad ULPGC}}\par
+  \vspace{0.4cm}
+  {\fontsize{25}{29}\selectfont\bfseries\color{ink} Agents Practice: Expense Tracker}\par
+  \vspace{0.28cm}
+  {\large\color{muted} Specifying, Guiding, and Auditing a Coding Agent}\par
+  \vspace{0.7cm}
+  {\color{accent}\rule{2.8cm}{2pt}}\par
+  \vspace{1.55cm}
+  {\normalsize\bfseries\color{ink} Guillermo Bastos}\par
+  \vspace{0.2cm}
+  {\small\color{muted} Antigravity CLI 1.5.25 \quad\textbar\quad Gemini 4 Neon (High) \quad\textbar\quad Python 3.13 + Docker}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 2: Application Overview
+% ----------------------------------------------------------------------
+\begin{frame}[fragile]{1. Application Overview}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.45\textwidth}
+\textbf{\color{accent}Expense Tracker CLI}\par
+\vspace{1pt}
+{\small\color{muted}\code{python -m expense\_tracker}}\par
+\vspace{6pt}
+\begin{itemize}\setlength{\itemsep}{5pt}
+  \item Python 3.13, standard library only.
+  \item Local JSON storage (\code{-{-}storage}, env var, or \code{data/store.json}).
+  \item Commands: \code{add}, \code{budget}, \code{list}, \code{summary}, \code{export-csv}, \code{import-csv}.
+  \item Strict \code{Decimal} validation, ISO dates, atomic CSV import, clean exit codes.
+  \item Packaged in \code{python:3.13-slim} with \code{/data} volume.
+\end{itemize}
+\end{column}
+\begin{column}{0.51\textwidth}
+\textbf{\color{accent}\small Example: Monthly Summary (A1)}\par
+\vspace{4pt}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\fontsize{6.9}{9.2}\selectfont\color{ink}]
+$ expense_tracker summary --month 2026-03
+Month: 2026-03
+Category  | Spent  | Budget | Remaining
+books     | 0.00   | 40.00  | 40.00
+food      | 165.50 | 150.00 | -15.50
+transport | 18.00  | N/A    | N/A
+Total spent: 183.50
+\end{lstlisting}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 3: Approved Design
+% ----------------------------------------------------------------------
+\begin{frame}{2. Approved Design: SOLID and 3.3 Patterns}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.47\textwidth}
+\textbf{\color{accent}Modular Architecture (SRP + DIP)}\par
+\vspace{5pt}
+\begin{itemize}\setlength{\itemsep}{4pt}
+  \item \code{models.py}: frozen dataclasses and validators.
+  \item \code{storage.py}: \code{StorageRepository} ABC + JSON and InMemory backends (LSP, ISP).
+  \item \code{filters.py}: filter strategies + composite.
+  \item \code{csv\_io.py}: pure CSV read/write helpers.
+  \item \code{service.py}: \code{ExpenseService(repository)}.
+  \item \code{cli.py}: \code{argparse} and text formatting.
+\end{itemize}
+\end{column}
+\begin{column}{0.49\textwidth}
+\begin{slidecard}[Patterns Applied (3.3)]
+\begin{itemize}\setlength{\itemsep}{3pt}
+  \item \textbf{Strategy}: \code{ExpenseFilter} (\code{Month}, \code{Category}, \code{MinAmount}).
+  \item \textbf{Composite}: \code{CompositeFilter} combines rules with AND.
+\end{itemize}
+\end{slidecard}
+\vspace{2pt}
+\begin{slidecard}[Rejected Complexity (KISS)]
+\begin{itemize}\setlength{\itemsep}{3pt}
+  \item No \textbf{Singleton} (breaks DIP).
+  \item No \textbf{Factory} (single CSV format).
+  \item No \textbf{Builder} (simple dataclasses).
+\end{itemize}
+\end{slidecard}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 4: Agent Workflow
+% ----------------------------------------------------------------------
+\begin{frame}{3. Agent Workflow and Pre-Coding Check}
+\begin{itemize}\setlength{\itemsep}{8pt}
+  \item \textbf{Human input commit (\code{8678fa4}):} \code{requirements.md} (R1--R8, A1--A5) and \code{implementation-plan.md} committed on \code{main} before running the agent.
+  \item \textbf{Ambiguity check first (\code{evidence/01}):} asked \code{agy} to audit both files without editing code.
+  \begin{itemize}\setlength{\itemsep}{4pt}
+    \item Caught my wording clash in R1 (``rounded'' vs.\ rejecting $>2$ decimal places).
+    \item Spotted the \code{argparse} parent-parser bug and proposed \code{argparse.SUPPRESS}.
+    \item Separated \code{Limit} vs.\ \code{Amount} validation error messages.
+  \end{itemize}
+  \item \textbf{Gated execution:} \code{agy} worked one feature branch at a time in \code{auto} mode, pausing before every merge for diff and test inspection.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 5: Actual GitFlow History
+% ----------------------------------------------------------------------
+\begin{frame}[fragile]{4. Actual GitFlow History (\code{v1.0.0} vs.\ \code{v1.1.0})}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.55\textwidth}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\fontsize{6.6}{9.0}\selectfont\color{ink}]
+* 3bcd7b3 (main) Merge docs/evidence
+* 47ead01 (tag: v1.1.0) Merge release/1.1.0
+| * 1e617c6 (release/1.1.0) Bump to 1.1.0
+* 9d948df Merge feature/min-amount-filter
+| * 28306a3 Implement MinAmountFilter (R9)
+| * 40c1d8e Update requirements & plan
+* 16093aa (tag: v1.0.0) Merge release/1.0.0
+* a5ce8ef Merge feature/docker-and-docs
+* e864ebf Merge feature/service-csv-and-cli
+| * 2006ebe Fix list_expenses return tuple
+* 2cad2b6 Merge feature/domain-and-storage
+* 8678fa4 Initial requirements & plan (human)
+\end{lstlisting}
+\end{column}
+\begin{column}{0.42\textwidth}
+\textbf{\color{accent}Observed Behavior}\par
+\vspace{5pt}
+\begin{itemize}\setlength{\itemsep}{5pt}
+  \item Zero direct code commits to \code{main}; all merges used \code{-{-}no-ff}.
+  \item \code{release/1.0.0} had no extra commit (back-merge was a no-op).
+  \item \code{release/1.1.0} bumped version (\code{1e617c6}), creating back-merge \code{159d6aa}.
+  \item \textbf{OCP verified:} R9 added 16 lines in \code{filters.py} and \textbf{0 in \code{service.py}}.
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 6: Independent Verification & Docker
+% ----------------------------------------------------------------------
+\begin{frame}[fragile]{5. Independent Verification and Docker Persistence}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.43\textwidth}
+\textbf{\color{accent}Independent Checks}\par
+\vspace{1pt}
+{\small\color{muted}\code{evidence/04} and \code{evidence/05}}\par
+\vspace{5pt}
+\begin{itemize}\setlength{\itemsep}{5pt}
+  \item Local suite: \textbf{58 tests OK} (0.89\,s).
+  \item Docker suite: \textbf{58 tests OK} (0.97\,s).
+  \item Scenarios A1--A4 and A6 verified directly in PowerShell.
+  \item \textbf{Container replacement (A5):} deleted \code{tracker-v1..v3} and read persisted state from \code{v4} and \code{v5}.
+\end{itemize}
+\end{column}
+\begin{column}{0.53\textwidth}
+\textbf{\color{accent}\small Docker Replacement Proof (\code{evidence/05})}\par
+\vspace{4pt}
+\begin{lstlisting}[language={},basicstyle=\ttfamily\fontsize{6.6}{8.8}\selectfont\color{ink}]
+$ docker run --name tracker-v1 \
+    -v expense-data:/data ... add ...
+$ docker rm tracker-v1
+$ docker run --name tracker-v2 \
+    -v expense-data:/data ... budget ...
+$ docker rm tracker-v2
+$ docker run --rm --name tracker-v4 \
+    -v expense-data:/data \
+    expense-tracker:1.1.0 summary --month 2026-03
+food      | 25.00 | 100.00 | 75.00
+transport | 12.00 | N/A    | N/A
+Total spent: 37.00
+\end{lstlisting}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 7: Main Finding
+% ----------------------------------------------------------------------
+\begin{frame}[fragile]{6. Main Finding: Misplaced Responsibility (\code{2006ebe})}
+Plan required \code{ExpenseService.list\_expenses} to return \code{(expenses, total)}. The agent returned only \code{list[Expense]} and summed inside \code{cli.py}, while all 56 generated tests stayed green.\par
+\vspace{6pt}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.47\textwidth}
+\textbf{\color{muted}\small Before review (\code{e6f2440})}\par
+\vspace{3pt}
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.8}{8.6}\selectfont\color{ink},rulecolor=\color{muted}]
+# cli.py (presentation doing math)
+def _format_expense_list(expenses):
+    total = ZERO_MONEY
+    for expense in expenses:
+        ...
+        total += expense.amount
+\end{lstlisting}
+\end{column}
+\begin{column}{0.49\textwidth}
+\textbf{\color{accent}\small After correction (\code{2006ebe})}\par
+\vspace{3pt}
+\begin{lstlisting}[basicstyle=\ttfamily\fontsize{6.8}{8.6}\selectfont\color{ink}]
+# service.py (domain layer)
+def list_expenses(self, expense_filter):
+    items = self._filter_and_sort_expenses(
+        expense_filter
+    )
+    total = sum(
+        (e.amount for e in items), ZERO_MONEY
+    ).quantize(MONEY_QUANTUM)
+    return items, total
+\end{lstlisting}
+\end{column}
+\end{columns}
+\vspace{6pt}
+\textbf{\color{accent}Diagnosis:} Multi-step model drift + self-consistent tests. Caught in pre-merge review, fixed in \code{2006ebe}, all 56 tests re-verified.
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 8: Second Finding and Limits
+% ----------------------------------------------------------------------
+\begin{frame}{7. Second Finding and Remaining System Limits}
+\begin{slidecard}[Finding 2: Windows UTF-8 BOM breaks CSV import (\code{evidence/04})]
+\begin{itemize}\setlength{\itemsep}{3pt}
+  \item PowerShell 5.1 (\code{Set-Content -Encoding UTF8}) and Excel prepend a UTF-8 BOM (\code{U+FEFF}).
+  \item \code{csv\_io.py} reads with \code{"utf-8"} instead of \code{"utf-8-sig"}, failing on Line 1 even though all 58 Python-only unit tests passed.
+\end{itemize}
+\end{slidecard}
+\vspace{6pt}
+\textbf{\color{accent}Other Observed Limits}\par
+\vspace{4pt}
+\begin{itemize}\setlength{\itemsep}{5pt}
+  \item \textbf{Unstripped path echo:} \code{cli.py} trims \code{-{-}file} for disk I/O but echoes the raw argument.
+  \item \textbf{Concurrency:} fixed \code{.store.json.tmp} without file locking (safe for sequential CLI, not concurrent containers).
+  \item \textbf{Minor duplication:} \code{storage.py} calls \code{parse\_money} right before \code{Expense.\_\_post\_init\_\_} re-validates it.
+\end{itemize}
+\end{frame}
+
+% ----------------------------------------------------------------------
+% Slide 9: What I Would Change Next Time
+% ----------------------------------------------------------------------
+\begin{frame}{8. What I Would Change Next Time}
+\begin{enumerate}\setlength{\itemsep}{8pt}
+  \item \textbf{Specify OS encodings in \code{requirements.md}:} require \code{utf-8-sig} on CSV import so Windows PowerShell and Excel files work out of the box.
+  \item \textbf{Keep agent turns smaller (1 step per turn):} bundling Steps 3--5 triggered the \code{list\_expenses} signature drift; smaller turns cut silent shortcuts.
+  \item \textbf{Enforce branch cleanup in GitFlow prompts:} explicitly instruct deleting merged local \code{feature/*} and \code{release/*} branches after \code{-{-}no-ff} merges.
+  \item \textbf{Upgrade storage if multi-process use grows:} replace single-file JSON with SQLite or PID-scoped temp files plus locking for concurrent containers.
+\end{enumerate}
+\end{frame}
+
+\end{document}
