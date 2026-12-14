@@ -1,0 +1,192 @@
+\documentclass[10.5pt,a4paper,parskip=half-]{scrartcl}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Modern editorial typography: XCharter serif body, Fira Sans headings, scaled Inconsolata mono
+\usepackage{XCharter}
+\usepackage[book,lining]{FiraSans}
+\usepackage[scaled=0.86]{inconsolata}
+\usepackage{microtype}
+\usepackage[all]{nowidow}
+
+% Comfortable measure (~70 chars/line) and open leading
+\usepackage[a4paper,left=2.55cm,right=2.55cm,top=2.45cm,bottom=2.5cm,headsep=14pt,footskip=22pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.15}
+
+% Cohesive restrained palette (graphite + navy accent)
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{accent}{HTML}{1E3A5F}
+\definecolor{tint}{HTML}{F5F7FA}
+\definecolor{hairline}{HTML}{CBD5E1}
+\AtBeginDocument{\color{ink}}
+
+% Clean inline code helper (safe at start of p{} table cells)
+\newcommand{\code}[1]{\textcolor{accent!90!ink}{\ttfamily #1}}
+
+% Section hierarchy (KOMA-Script)
+\addtokomafont{disposition}{\sffamily\color{accent}}
+\addtokomafont{section}{\large\bfseries}
+\addtokomafont{subsection}{\normalsize\bfseries\color{ink}}
+\RedeclareSectionCommand[beforeskip=1.4\baselineskip,afterskip=0.38\baselineskip]{section}
+\RedeclareSectionCommand[beforeskip=0.95\baselineskip,afterskip=0.22\baselineskip]{subsection}
+
+% Discrete running header and page number
+\usepackage[headsepline=0.4pt:\textwidth]{scrlayer-scrpage}
+\clearpairofpagestyles
+\setkomafont{pageheadfoot}{\sffamily\footnotesize\color{muted}}
+\setkomafont{headsepline}{\color{hairline}}
+\ihead{HPI -- Unit 3 \textbar{} Software Engineering Practice}
+\ohead{Agents Practice: Critical Report}
+\cfoot{\pagemark}
+\pagestyle{scrheadings}
+
+% Publication-quality tables (Simon Fear / booktabs — zero vertical lines)
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\renewcommand{\arraystretch}{1.24}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Clean lists
+\usepackage{enumitem}
+\setlist{topsep=3pt,itemsep=3pt,parsep=0pt,leftmargin=1.4em}
+\setlist[itemize,1]{label=\textcolor{accent}{\tiny$\bullet$}}
+
+% Editorial left-accent callout box (crisp west border only)
+\usepackage[most]{tcolorbox}
+\newtcolorbox{setupbox}{
+  enhanced,
+  frame hidden,
+  colback=tint,
+  borderline west={2.5pt}{0pt}{accent},
+  arc=0pt,
+  left=10pt,right=10pt,top=8pt,bottom=8pt,
+  before skip=6pt,after skip=10pt
+}
+
+\usepackage[hidelinks,colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent]{hyperref}
+
+\begin{document}
+\thispagestyle{plain}
+
+% Editorial title block
+{\sffamily\footnotesize\color{muted}\MakeUppercase{HPI -- Unit 3 \quad\textbar\quad Software Engineering Practice}}\par\vspace{4pt}
+{\sffamily\bfseries\fontsize{21}{25}\selectfont\color{accent} Agents Practice: Critical Report}\par\vspace{5pt}
+{\sffamily\normalsize\color{muted} Expense Tracker (Python 3.13 CLI + Docker) \quad\textbar\quad Guillermo Bastos}\par\vspace{9pt}
+{\color{hairline}\hrule height 0.6pt}\par\vspace{8pt}
+
+\begin{setupbox}
+\small
+\textbf{\sffamily\color{accent} Setup.}\enspace
+Agent: \code{Antigravity CLI 1.5.25} (\code{auto} mode). Model: \code{Gemini 4 Neon (High)}.
+Environment: Windows PowerShell 5.1, Python 3.13.7 (standard library only), Docker 29.10.1, Git 2.55.0.
+Repository: \code{expense-tracker} (releases \code{v1.0.0} and \code{v1.1.0}, curated proof under \code{evidence/}).
+\end{setupbox}
+
+\section{Requested versus delivered}
+
+I wrote \code{requirements.md} and \code{implementation-plan.md} first and committed both on \code{main} (\code{8678fa4}) before letting \code{agy} touch any code. The application is a single-user expense tracker CLI (\code{python -m expense\_tracker}) backed by a local JSON file, using only the Python standard library and packaged in \code{python:3.13-slim}.
+
+To separate agent claims from verified behavior, I tracked three levels of proof: what \code{agy} reported in chat, automated test output from \code{python -m unittest discover -s tests -v} (58 tests in 0.89\,s locally and 0.97\,s inside Docker), and my own independent CLI and Docker checks logged in \code{evidence/04} and \code{evidence/05}.
+
+\medskip
+\noindent{\small
+\begin{tabularx}{\textwidth}{@{} L{1.55cm} Y Y L{3.15cm} @{}}
+\toprule
+\textbf{\sffamily\color{accent} Req.} & \textbf{\sffamily\color{accent} Requested} & \textbf{\sffamily\color{accent} Delivered and status} & \textbf{\sffamily\color{accent} Evidence} \\
+\midrule
+R1, R2 & Add expenses (\code{Decimal}, sequential ID) and set monthly category budgets & Works as specified; rejects invalid dates, amounts, and limits & \code{test\_models}, \code{evidence/04} (A1, A3) \\
+\addlinespace[4pt]
+R3, R4 & Filtered \code{list} with total; monthly \code{summary} with budget and remaining & Works after review fix \code{2006ebe} moved list total into \code{service.py} & \code{evidence/02}, \code{evidence/04} (A1, A2) \\
+\addlinespace[4pt]
+R5, Docker & Local JSON persistence and survival across container replacement & Verified across 5 separate containers (\code{tracker-v1} to \code{v5}) on volume \code{expense-data} & \code{evidence/05} (A5) \\
+\addlinespace[4pt]
+R6, R7 & CSV export and atomic CSV import with line numbers & Works on UTF-8 without BOM; fails on UTF-8 with BOM (Finding 2) & \code{evidence/04} (A4) \\
+\addlinespace[4pt]
+R8 & Clean \code{Error:} on \code{stderr}, exit code 1/2, no traceback & Verified on bad dates, negative amounts, 3-decimal input, corrupt JSON & \code{test\_cli}, \code{evidence/04} (A3) \\
+\addlinespace[4pt]
+R9 (\code{v1.1.0}) & Post-release \code{-{-}min-amount} filter on \code{list} and \code{export-csv} & Added via \code{MinAmountFilter} with 0 lines changed in \code{service.py} & \code{evidence/03}, \code{evidence/04} (A6) \\
+\bottomrule
+\end{tabularx}}
+\medskip
+
+All nine functional requirements work for standard inputs. Independent testing still revealed two concrete defects that passed the agent's 58 unit tests: UTF-8 BOM rejection on CSV import and unstripped path echoing on CSV commands.
+
+\section{Failures and their causes}
+
+\subsection*{Finding 1: Misplaced calculation in \code{cli.py} (model deviation caught in human review)}
+
+\textbf{Request:} \code{implementation-plan.md} defined \code{ExpenseService.list\_expenses(expense\_filter)} returning \code{tuple[list[Expense], Decimal]} so business totals stay in \code{service.py} and \code{cli.py} only formats text.
+
+\textbf{Result and evidence:} On \code{feature/service-csv-and-cli} (\code{30f511c}, \code{e6f2440}), \code{agy} returned only \code{list[Expense]} from \code{service.py} and computed \code{total += expense.amount} inside \code{cli.py.\_format\_expense\_list}. All 56 generated tests passed because the agent wrote tests matching its own simplified signature (\code{evidence/02}).
+
+\textbf{Likely cause:} Model drift under multi-step generation. Asking the agent to build Steps 3, 4, and 5 in one turn made it pick a simpler return value in Step 3 and quietly compensate inside Step 5's formatter.
+
+\textbf{Correction and check:} I stopped the merge during pre-merge code review and asked \code{agy} to restore the planned return tuple. Commit \code{2006ebe} moved the sum into \code{ExpenseService.list\_expenses}, removed \code{ZERO\_MONEY} from \code{cli.py}, updated \code{test\_service.py} and \code{test\_csv\_io.py}, and passed all 56 tests.
+
+\subsection*{Finding 2: UTF-8 BOM breaks CSV import on Windows (environment and test blind spot)}
+
+\textbf{Request:} R7 required importing valid UTF-8 CSV files with header \code{date,category,amount,description} and rejecting invalid rows atomically with the failing line number.
+
+\textbf{Result and evidence:} When I ran scenario A4 independently in PowerShell 5.1 using \code{Set-Content -Encoding UTF8}, \code{import-csv} rejected a valid header with \code{Error: Line 1: Invalid CSV header} (\code{evidence/04}, section 5a). Writing the exact same file without a BOM produced the expected \code{Error: Line 3: Amount must be greater than 0.} and kept storage empty (section 5b).
+
+\textbf{Likely cause:} Combined environment issue and incomplete spec. PowerShell 5.1 and Excel write UTF-8 with a leading BOM (\code{U+FEFF}), while \code{csv\_io.py} opens files with \code{encoding="utf-8"} instead of \code{"utf-8-sig"}. The agent's tests only wrote BOM-free files via Python, so the suite stayed green.
+
+\textbf{Status:} Left unpatched in \code{v1.1.0} and recorded as a verified limitation rather than inventing an extra release; changing \code{CSV\_ENCODING} in \code{csv\_io.py} to \code{"utf-8-sig"} on read would fix it cleanly.
+
+\subsection*{Finding 3: Unclear input resolved early, minor output bug, and storage concurrency limit}
+
+First, before coding started, the ambiguity check (\code{evidence/01}) caught a wording clash I wrote in \code{requirements.md}: R1 said amounts are ``rounded/represented to 2 decimal places'', while Section 5 rejected more than 2 decimal places. The agent also spotted the \code{argparse} parent-parser trap where \code{default=None} overwrites a pre-subcommand \code{-{-}storage} flag, and proposed \code{argparse.SUPPRESS}. Clarifying both upfront avoided broken CLI parsing.
+
+Second, independent probing showed two remaining weaknesses in \code{v1.1.0}: \code{cli.py} trims \code{args.file\_path} before writing CSVs but writes raw unstripped text to \code{stdout} (\code{evidence/04}, section 7), and \code{JsonStorageRepository} writes in \code{\_write\_store} through a fixed \code{.store.json.tmp} file with no file lock. That is fine for one terminal at a time, but concurrent containers sharing \code{/data/store.json} can overwrite each other. During Step 1 and Step 2 in PowerShell, \code{agy} also hit one failed shell command and retried \code{git commit} twice before committing cleanly, showing minor shell-quoting friction on Windows.
+
+\section{Code quality and patterns}
+
+Comparing \code{implementation-plan.md} against the delivered modules shows high structural alignment without pattern bloat:
+
+\begin{itemize}
+  \item \textbf{SOLID principles (3.1):} Responsibilities stay cleanly split across \code{models.py} (frozen dataclasses and validators), \code{storage.py} (JSON and in-memory backends), \code{filters.py}, \code{csv\_io.py}, \code{service.py}, and \code{cli.py} (\textbf{SRP}). \code{ExpenseService} takes \code{StorageRepository} in its constructor (\textbf{DIP}), and both \code{JsonStorageRepository} and \code{InMemoryStorageRepository} honor that narrow 4-method contract without CSV stubs (\textbf{LSP}, \textbf{ISP}). Before fix \code{2006ebe}, \code{cli.py} broke SRP by summing expense amounts; after the fix, \code{cli.py} only parses flags and formats output.
+  \item \textbf{Patterns from 3.3:} The agent implemented both planned patterns faithfully in \code{filters.py}: \textbf{Strategy} (\code{ExpenseFilter} interface with \code{MonthFilter}, \code{CategoryFilter}, and later \code{MinAmountFilter}) and \textbf{Composite} (\code{CompositeFilter} combining child filters with logical AND). Adding R9 in \code{v1.1.0} tested \textbf{OCP} directly: commit \code{28306a3} added 16 lines to \code{filters.py} and 25 lines to \code{cli.py}, while \code{service.py} had \textbf{0 lines changed}. The agent also respected the proportionality rule and avoided Singleton, Factory Method, and Builder.
+  \item \textbf{Remaining design friction:} Two minor trade-offs remain. In \code{storage.py}, \code{\_deserialize\_expenses} calls \code{parse\_money} and then passes the result to \code{Expense(...)}, whose \code{\_\_post\_init\_\_} validates every field a second time (safe, but redundant). Also, \code{CompositeFilter} only evaluates flat AND rules; a plain \code{list[ExpenseFilter]} inside \code{ExpenseService} would be slightly simpler (KISS), though keeping \code{CompositeFilter} at 12 lines gives \code{ExpenseService} a single non-null filter parameter.
+\end{itemize}
+
+\clearpage
+\section{GitFlow and system limits}
+
+I kept strict separation between human approval and agent execution across the entire Git history (\code{evidence/03}):
+
+\medskip
+\noindent{\small
+\begin{tabularx}{\textwidth}{@{} L{4.65cm} L{1.75cm} Y @{}}
+\toprule
+\textbf{\sffamily\color{accent} Branch / Tag} & \textbf{\sffamily\color{accent} Actor} & \textbf{\sffamily\color{accent} Actual sequence and review outcome} \\
+\midrule
+\code{main} (\code{8678fa4}) & Human & Initial input commit with \code{.gitignore}, \code{requirements.md}, \code{implementation-plan.md}. \\
+\addlinespace[4pt]
+\code{feature/domain-and-storage} & Agent + Human & Created \code{develop}, implemented Steps 1--2 (\code{622322c}, \code{b795043}), paused for review, merged \code{-{-}no-ff} (\code{2cad2b6}). \\
+\addlinespace[4pt]
+\code{feature/service-csv-and-cli} & Agent + Human & Implemented Steps 3--5 (\code{30f511c}, \code{9fe9f69}, \code{e6f2440}); human review caught Finding 1; agent fixed it (\code{2006ebe}); merged \code{-{-}no-ff} (\code{e864ebf}). \\
+\addlinespace[4pt]
+\code{feature/docker-and-docs} & Agent + Human & Added \code{Dockerfile}, \code{.dockerignore}, \code{README.md} (\code{3a8c380}); verified 56 tests in Docker; merged \code{-{-}no-ff} (\code{a5ce8ef}). \\
+\addlinespace[4pt]
+\code{release/1.0.0} / \code{v1.0.0} & Agent & Verified local + Docker suites, merged \code{-{-}no-ff} to \code{main} (\code{16093aa}), tagged \code{v1.0.0}. Back-merge to \code{develop} was a no-op (\code{Already up to date.}). \\
+\addlinespace[4pt]
+\code{feature/min-amount-filter} & Agent + Human & Revised docs first (\code{40c1d8e}), added \code{MinAmountFilter} + CLI + tests (\code{28306a3}); verified 58 tests; merged \code{-{-}no-ff} (\code{9d948df}). \\
+\addlinespace[4pt]
+\code{release/1.1.0} / \code{v1.1.0} & Agent & Bumped version to \code{1.1.0} (\code{1e617c6}), merged to \code{main} (\code{47ead01}), tagged \code{v1.1.0}, merged back into \code{develop} (\code{159d6aa}). \\
+\addlinespace[4pt]
+\code{docs/evidence} & Human & Added curated \code{evidence/} files (\code{6ef9fcb}) and merged into \code{develop} and \code{main} (\code{3bcd7b3}) without touching application code. \\
+\bottomrule
+\end{tabularx}}
+\medskip
+
+\textbf{GitFlow compliance and deviations:} Running \code{agy} in \code{auto} mode with explicit review gates prevented the agent from merging unreviewed branches or committing straight to \code{main}. Two minor deviations appeared: on \code{v1.0.0}, because \code{\_\_version\_\_} was already \code{"1.0.0"}, \code{release/1.0.0} had zero commits and its back-merge into \code{develop} was a no-op; by contrast, \code{release/1.1.0} included commit \code{1e617c6}, producing a visible back-merge (\code{159d6aa}). Also, \code{agy} never deleted merged local \code{feature/*} and \code{release/*} branches because my prompts left cleanup optional. No \code{hotfix/*} branch was used because no blocking bug was found on \code{v1.0.0} prior to adding R9.
+
+\textbf{Comparing \code{v1.0.0} with \code{v1.1.0}:} Release \code{v1.0.0} built the entire baseline (14 source, test, and Docker files, 56 tests). Release \code{v1.1.0} was a focused change of +230 / -26 lines across 9 files (2 new tests, 58 total) that extended filtering cleanly without altering storage or service logic. The main lesson from this workflow is that clear plans and pre-merge review gates keep an agent disciplined, yet passing agent-written tests still misses real environment edges like Windows UTF-8 BOMs and subtle interface drift unless a human inspects diffs and runs independent checks.
+
+\end{document}
