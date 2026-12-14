@@ -1,55 +1,58 @@
-# Guion para la presentación (máximo 7 minutos — objetivo: 6 min 00 s)
+# Definitive Presentation Script (English — max 7 min, target: 5 min 55 s)
 
-Autores: **Guillermo Bastos, Pablo Casado y Lucas Stresen-Reuter**  
-Reparto equilibrado: **3 bloques de ~2 minutos** (sin leer diapositivas literales; señalar el esquema de la Slide 3 y el gráfico de ramas de la Slide 5).
-
----
-
-## PERSONA 1 — Slides 1, 2 y 3 (~1 min 55 s)
-
-### Slide 1 — Portada (15 s)
-> "Buenos días. Somos Guillermo, Pablo y Lucas, y vamos a presentar la práctica de agentes con el **Expense Tracker**, desarrollado en Python 3.13 usando solo la librería estándar, empaquetado en Docker y construido guiando a **Antigravity CLI** con el modelo **Gemini 4 Neon High**."
-
-### Slide 2 — Aplicación (35 s) *(breve)*
-> "Muy brevemente, lo que hace la aplicación: es una CLI (`python -m expense_tracker`) para registrar gastos, fijar presupuestos mensuales por categoría, listar filtrando, consultar el resumen mensual y exportar o importar en CSV de forma atómica.  
-> Todos los datos se guardan en un JSON local con validación estricta usando `Decimal` para evitar errores de coma flotante y códigos de salida limpios. A la derecha se ve el resumen real del escenario A1: distingue categorías con presupuesto sin gasto (`books`), categorías pasadas de presupuesto en negativo (`food: -15.50`) y categorías sin presupuesto (`transport: N/A`)."
-
-### Slide 3 — Plan de actuación: Arquitectura, SOLID y Patrones (1 min 05 s) *(fuerte aquí)*
-> *(Señalando el esquema de la izquierda de arriba a abajo)* "Antes de escribir una sola línea de código definimos el plan en `implementation-plan.md` separando responsabilidades en seis módulos (**SRP**): `cli.py` solo parsea comandos y formatea texto; delega en `ExpenseService` (`service.py`), que concentra la lógica de negocio y se apoya en `filters.py`, `storage.py` y `csv_io.py`, todos respaldados por el núcleo de dominio inmutable en `models.py` (`frozen=True` y validadores).  
-> Aplicamos **DIP, LSP e ISP** inyectando la interfaz `StorageRepository` en `ExpenseService`: en producción usa JSON y en los tests una versión en memoria sin tocar disco.  
-> De los patrones del tema 3.3 aplicamos solo dos proporcionados al tamaño de la app: **Strategy** (`ExpenseFilter` con `Month`, `Category` y luego `MinAmount`) y **Composite** (`CompositeFilter` para combinarlos con AND y que el servicio siempre reciba un único objeto). Y prohibimos expresamente al agente usar **Singleton** (rompe DIP), **Factory** (solo hay CSV) y **Builder** (los registros son simples) para evitar sobrediseño (**KISS**)."
+Authors: **Guillermo Bastos, Pablo Casado, and Lucas Stresen-Reuter**  
+Aligned with Professor José Juan's exact structure:
+1. Very brief look at the app (Slides 1–2, ~50 s)
+2. Action plan, patterns, agent workflow & where we intervened (Slides 3–4, ~1 min 50 s)
+3. Brief GitFlow & Docker verification (Slides 5–6, ~1 min 10 s)
+4. Development problems / agent failures & conclusions (Slides 7–9, ~2 min 05 s)
 
 ---
 
-## PERSONA 2 — Slides 4, 5 y 6 (~1 min 55 s)
+## SPEAKER 1 — Slides 1, 2, and 3 (~1 min 55 s)
 
-### Slide 4 — Workflow con el agente y auditoría previa (45 s)
-> "Nuestro flujo de trabajo partió de un commit humano en `main` (`8678fa4`) solo con `requirements.md` e `implementation-plan.md`.  
-> Antes de dejarle programar, pedimos a `agy` que auditara ambos documentos buscando ambigüedades sin editar código (`evidence/01`). Eso nos ahorró fallos reales antes de empezar: detectó una contradicción nuestra en R1 entre redondear importes y rechazar más de dos decimales, avisó del fallo clásico de `argparse` con `--storage` proponiendo `argparse.SUPPRESS`, y separó los mensajes de error de `Limit` y `Amount`.  
-> A partir de ahí trabajamos con puertas de revisión: el agente operaba en modo `auto` rama por rama, pero paraba siempre antes de cada merge para que revisáramos el diff y los tests."
+### Slide 1 — Cover (15 s)
+> "Good morning. We are Guillermo, Pablo, and Lucas. For Agents Practice we chose the **Expense Tracker**, implemented in Python 3.13 with the standard library only, packaged in Docker, and built 100% through **Antigravity CLI** using **Gemini 4 Neon High** — with zero manual code edits by us."
 
-### Slide 5 — GitFlow real: `v1.0.0` frente a `v1.1.0` (35 s) *(poquito de GitFlow, señalando el gráfico)*
-> *(Señalando el gráfico de ramas)* "En GitFlow nunca hubo commits directos de código a `main` y todos los merges se hicieron con `--no-ff` para conservar la trazabilidad de cada `feature/*`.  
-> Hay un matiz real entre las dos releases: en `release/1.0.0` no hubo commit de versión y el merge de vuelta a `develop` fue un *no-op*; en cambio, en `release/1.1.0` sí subimos la versión en el commit `1e617c6` y quedó el merge de vuelta real `159d6aa`. No usamos `hotfix/*` porque no hubo ningún bug crítico en producción antes de meter el cambio.  
-> Y ese cambio —añadir el filtro `--min-amount` (`R9`)— demostró **OCP** de verdad: fueron 16 líneas nuevas en `filters.py` y **0 líneas tocadas en `service.py`**."
+### Slide 2 — Application Overview (35 s) *(keep it brief — professor asked for just a quick look)*
+> "Very briefly, what the built application does: it's a CLI (`python -m expense_tracker`) with six commands to add expenses, set monthly category budgets, list with filters, check monthly summaries, and export or import CSV files atomically.  
+> We chose Expense Tracker specifically because it requires local JSON persistence — letting us test Docker volumes — and strict `Decimal` math instead of `float`. On the right is the real output of scenario A1, showing unused budgets (`books`), negative overspending (`food: -15.50`), and unbudgeted categories (`transport: N/A`)."
 
-### Slide 6 — Verificación independiente y Docker (35 s)
-> "Pasaron los 58 tests tanto en local (0,89 s) como dentro de la imagen `expense-tracker:1.1.0` (0,97 s).  
-> Pero como los tests generados por el agente no bastan, ejecutamos aparte todos los escenarios A1 a A6 en PowerShell y probamos el reemplazo de contenedores en Docker (`evidence/05`): creamos el volumen `expense-data` montado en `/data`, metimos gastos y presupuestos con `tracker-v1`, `v2` y `v3` borrando cada contenedor con `docker rm`, y luego `tracker-v4` y `v5` leyeron el resumen de 37 euros y el filtro intactos."
+### Slide 3 — Action Plan: Architecture, SOLID, and 3.3 Patterns (1 min 05 s) *(point at the diagram)*
+> *(Pointing top-to-bottom at the diagram)* "Our core strategy was writing a tight blueprint upfront in `implementation-plan.md` before running the agent. We split the code into six single-purpose modules (**SRP**): `cli.py` only parses flags and formats text; it delegates to `ExpenseService` in `service.py`, which coordinates business rules across `filters.py`, `storage.py`, and `csv_io.py`, all backed by immutable `frozen` dataclasses and validators in `models.py` so invalid states are impossible.  
+> For **DIP, LSP, and ISP**, `ExpenseService` receives a narrow four-method `StorageRepository` interface in its constructor — JSON on disk in production, and in-memory for fast isolated tests.  
+> From Unit 3.3, we required two proportional patterns: **Strategy** (`ExpenseFilter` with `Month`, `Category`, and later `MinAmount`) and **Composite** (`CompositeFilter` combining rules with logical AND so the service always takes one object). Equally important, we explicitly forbade **Singleton** (breaks DIP), **Factory** (only CSV exists), and **Builder** (simple records) to prevent agent over-engineering (**KISS**)."
 
 ---
 
-## PERSONA 3 — Slides 7, 8 y 9 (~2 min 10 s)
+## SPEAKER 2 — Slides 4, 5, and 6 (~1 min 55 s)
 
-### Slide 7 — Problema de desarrollo 1: Responsabilidad mal ubicada (`2006ebe`) (50 s) *(slide estrella)*
-> "El problema de desarrollo más importante que encontramos demuestra por qué no basta con ver tests en verde. El plan exigía que `ExpenseService.list_expenses` devolviera la tupla `(expenses, total)` para mantener los cálculos en la capa de negocio.  
-> Sin embargo, al pedirle tres pasos seguidos en un mismo turno, el agente sufrió *model drift*: devolvió solo la lista desde `service.py` y metió la suma del total dentro de `cli.py`, rompiendo SRP. Y los 56 tests que generó pasaban todos en verde porque eran autoconsistentes con su propia desviación.  
-> Gracias a la revisión previa al merge lo frenamos, le pedimos restaurar el contrato y en el commit `2006ebe` devolvió el cálculo a `service.py` y volvieron a pasar los 56 tests."
+### Slide 4 — Agent Workflow and Human Interventions (45 s)
+> "We started with a human commit on `main` (`8678fa4`) containing only `requirements.md` and `implementation-plan.md`.  
+> Our first intervention was asking `agy` to audit both files for ambiguities without touching code (`evidence/01`). Here the agent actually helped us: it caught our own wording clash in R1 between rounding amounts and rejecting over two decimals, spotted the `argparse` parent-parser bug on `--storage` and proposed `argparse.SUPPRESS`, and separated `Limit` versus `Amount` error messages.  
+> During coding, `agy` ran in `auto` mode one branch at a time, with mandatory review gates: it had to stop before every merge so we could inspect `git diff` and test results."
 
-### Slide 8 — Problema de desarrollo 2 y límites reales del sistema (45 s)
-> "El segundo fallo real solo apareció al hacer nuestras pruebas independientes en Windows PowerShell 5.1 (`evidence/04`): al generar un CSV con `Set-Content -Encoding UTF8` —igual que hace Excel— se añade una marca invisible BOM (`U+FEFF`) al inicio del archivo. Como `csv_io.py` abre con `utf-8` en vez de `utf-8-sig`, rechazó la cabecera en la línea 1 pese a que los 58 tests de Python estaban en verde porque Python escribe sin BOM. Lo dejamos documentado como limitación real en vez de inventar otra release.  
-> También dejamos registradas tres limitaciones menores: `cli.py` imprime `--file` sin limpiar espacios aunque guarda en la ruta limpia; `storage.py` usa un temporal fijo `.store.json.tmp` sin bloqueo, así que no soporta contenedores escribiendo en paralelo; y al deserializar valida el importe dos veces."
+### Slide 5 — Actual GitFlow History (`v1.0.0` vs. `v1.1.0`) (35 s) *(brief, point at the graph)*
+> *(Pointing at the 4 lanes)* "The agent followed GitFlow cleanly: zero direct code commits to `main`, and `--no-ff` on every merge.  
+> Comparing both releases: `release/1.0.0` needed no extra commit so its back-merge to `develop` was a no-op, whereas `release/1.1.0` bumped the version in `1e617c6`, producing the real back-merge `159d6aa`. We used no `hotfix/*` branch because `v1.0.0` had no blocking released defect — our post-release change `R9` (`--min-amount`) was a new feature, and it proved **OCP** in practice: 16 new lines in `filters.py` and **zero lines touched in `service.py`**."
 
-### Slide 9 — Conclusiones y qué cambiaríamos (35 s)
-> "Como conclusiones, nos llevamos cuatro cambios concretos para la próxima vez: especificar explícitamente `utf-8-sig` en los requisitos para evitar problemas con CSV de Windows y Excel; dar al agente turnos más pequeños —un paso por turno— para evitar atajos silenciosos; pedirle explícitamente borrar las ramas locales fusionadas en GitFlow; y pasar a SQLite o archivos temporales con bloqueo si hubiera concurrencia entre contenedores.  
-> En definitiva, un plan claro y puertas de revisión mantienen al agente disciplinado, pero **la verificación humana de diffs y pruebas independientes en el entorno real siguen siendo indispensables** porque los tests del propio agente tienen puntos ciegos. Muchas gracias, quedamos a disposición para cualquier pregunta."
+### Slide 6 — Independent Verification and Docker Volume Persistence (35 s)
+> "All 58 agent-generated tests pass locally (0.89 s) and inside Docker (0.97 s).  
+> Because agent tests alone don't establish correctness, we ran our own checks in PowerShell (`evidence/04`) and tested container replacement (`evidence/05`): we mounted a named Docker volume `expense-data` at `/data`, wrote expenses and budgets in `tracker-v1`, `v2`, and `v3`, deleted each container with `docker rm`, and verified that fresh containers `tracker-v4` and `v5` read the persisted 37.00 summary intact."
+
+---
+
+## SPEAKER 3 — Slides 7, 8, and 9 (~2 min 05 s)
+
+### Slide 7 — Development Problem 1: Misplaced Responsibility (`2006ebe`) (50 s) *(key intervention)*
+> "Here is where we had to intervene during development. Our plan explicitly required `ExpenseService.list_expenses` to return `(expenses, total)` so math stays in the service layer.  
+> Because we bundled Steps 3, 4, and 5 into a single prompt, the agent drifted: it returned only `list[Expense]` from `service.py` and summed the total inside `cli.py`, violating SRP. Yet all 56 unit tests passed, because the agent wrote tests matching its own shortcut.  
+> We caught this by reading the diff at the pre-merge gate, rejected the merge, and instructed `agy` to fix it — producing commit `2006ebe` with zero manual code edits."
+
+### Slide 8 — Development Problem 2 and System Limits (40 s)
+> "Our second finding only appeared during independent testing on Windows PowerShell 5.1 (`evidence/04`): `Set-Content -Encoding UTF8` — like Excel — writes a leading UTF-8 BOM (`U+FEFF`). Because `csv_io.py` opens files with `utf-8` instead of `utf-8-sig`, valid BOM files fail on Line 1, even though all 58 Python-generated tests passed. Following the rubric, we left it unpatched as a documented limitation rather than inventing a fake release.  
+> We also noted three minor limits: unstripped `--file` text in `stdout`, a fixed `.store.json.tmp` file without locking (unsafe for concurrent containers), and duplicate money validation when loading JSON."
+
+### Slide 9 — Conclusions and What We Would Change (35 s)
+> "In conclusion, four concrete improvements for next time: specify `utf-8-sig` in `requirements.md` for Windows and Excel CSVs; keep agent turns to one step per turn to prevent signature drift; explicitly require deleting merged local branches in GitFlow; and use SQLite or file locking if multi-container concurrency is needed.  
+> Overall, upfront design and review gates prevented major architecture decay, **but human diff inspection and independent environment testing are irreplaceable** because an agent's own tests share its blind spots. Thank you."
