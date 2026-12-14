@@ -1,0 +1,281 @@
+\documentclass[10.5pt,a4paper,parskip=half-]{scrartcl}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla,shorthands=off]{babel}
+\usepackage{eurosym}
+
+% Tipografia editorial moderna (XCharter + Fira Sans + Inconsolata)
+\usepackage{XCharter}
+\usepackage[book,lining]{FiraSans}
+\usepackage[scaled=0.86]{inconsolata}
+\usepackage{microtype}
+\usepackage[all]{nowidow}
+
+% Margenes comodos e interlineado abierto
+\usepackage[a4paper,left=2.4cm,right=2.4cm,top=2.3cm,bottom=2.3cm,headsep=14pt,footskip=22pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.14}
+\emergencystretch=2.2em
+
+% Paleta sobria (carbon + acento azul marino)
+\usepackage{xcolor}
+\definecolor{ink}{HTML}{1E293B}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{accent}{HTML}{1E3A5F}
+\definecolor{tint}{HTML}{F5F7FA}
+\definecolor{hairline}{HTML}{CBD5E1}
+\AtBeginDocument{\color{ink}}
+
+% Codigo inline seguro
+\newcommand{\code}[1]{\textcolor{accent!90!ink}{\ttfamily #1}}
+
+% Jerarquia KOMA-Script
+\addtokomafont{disposition}{\sffamily\color{accent}}
+\addtokomafont{section}{\large\bfseries}
+\addtokomafont{subsection}{\normalsize\bfseries\color{ink}}
+\RedeclareSectionCommand[beforeskip=1.25\baselineskip,afterskip=0.3\baselineskip]{section}
+\RedeclareSectionCommand[beforeskip=0.8\baselineskip,afterskip=0.2\baselineskip]{subsection}
+
+% Encabezado y pie
+\usepackage[headsepline=0.4pt:\textwidth]{scrlayer-scrpage}
+\clearpairofpagestyles
+\setkomafont{pageheadfoot}{\sffamily\footnotesize\color{muted}}
+\setkomafont{headsepline}{\color{hairline}}
+\ihead{HPI -- Unit 3 \textbar{} Agents Practice}
+\ohead{Gu\'ia Definitiva y Guion de Presentaci\'on}
+\cfoot{\pagemark}
+\pagestyle{scrheadings}
+
+% Tablas limpias (booktabs)
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\renewcommand{\arraystretch}{1.22}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Listas limpias
+\usepackage{enumitem}
+\setlist{topsep=2.5pt,itemsep=2.5pt,parsep=0pt,leftmargin=1.4em}
+\setlist[itemize,1]{label=\textcolor{accent}{\tiny$\bullet$}}
+
+% Bloques de codigo
+\usepackage{listings}
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\fontsize{8.1}{10.3}\selectfont\color{ink},
+  keywordstyle=\bfseries\color{accent},
+  commentstyle=\itshape\color{muted},
+  backgroundcolor=\color{tint},
+  frame=leftline,
+  framerule=2pt,
+  rulecolor=\color{accent},
+  framesep=6pt,
+  xleftmargin=2pt,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=4,
+  columns=fixed,
+  aboveskip=4pt,
+  belowskip=4pt
+}
+
+% Cajas editoriales
+\usepackage[most]{tcolorbox}
+\usetikzlibrary{babel,arrows.meta,positioning}
+
+\newtcolorbox{keybox}[1][]{
+  enhanced,
+  breakable,
+  frame hidden,
+  colback=tint,
+  borderline west={2.5pt}{0pt}{accent},
+  arc=0pt,
+  left=10pt,right=10pt,top=6pt,bottom=6pt,
+  fonttitle=\sffamily\bfseries\small,
+  coltitle=accent,
+  attach title to upper={\par\vspace{2.5pt}},
+  before skip=4pt,after skip=6pt,
+  title={#1}
+}
+
+\usepackage[hidelinks,colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent]{hyperref}
+
+\begin{document}
+\thispagestyle{plain}
+
+% Portada compacta
+{\sffamily\footnotesize\color{muted}\MakeUppercase{Habilidades Profesionales para Ingenieros \quad\textbar\quad Unit 3 \quad\textbar\quad ULPGC}}\par\vspace{3pt}
+{\sffamily\bfseries\fontsize{20}{24}\selectfont\color{accent} Agents Practice: Gu\'ia Definitiva y Guion Final}\par\vspace{4pt}
+{\sffamily\normalsize\color{muted} Decisiones desde el minuto 0, funcionamiento completo, criterio del profesor y guion en ingl\'es}\par\vspace{3pt}
+{\sffamily\small\color{ink} Guillermo Bastos, Pablo Casado y Lucas Stresen-Reuter}\par\vspace{8pt}
+{\color{hairline}\hrule height 0.6pt}\par\vspace{6pt}
+
+\begin{keybox}[Qu\'e pide exactamente Jos\'e Juan (juntando lo que dijo en clase y hoy)]
+\begin{itemize}
+  \item \textbf{Regla n.\textordmasculine{} 1 dicha en clase:} \emph{``Ustedes no van a programar: lo hace todo el agente por ustedes''}. Vosotros actu\'ais como \textbf{ingenieros y auditores}: le dais los planos (\code{requirements.md} e \code{implementation-plan.md}), le exig\'is SOLID, patrones y GitFlow, y al final cont\'ais \textbf{qu\'e hizo bien, qu\'e hizo mal y en qu\'e momentos tuvisteis que intervenir}.
+  \item \textbf{Estructura exacta que pidi\'o hoy (estricto con los 7 min):} (1) ense\~nar \textbf{poquito} de la app; (2) el grueso en \textbf{plan de actuaci\'on, patrones, workflow y problemas de desarrollo}; (3) un \textbf{poquito de GitFlow}; (4) \textbf{conclusiones}.
+  \item \textbf{Defensa oral:} pregunta conceptos concretos de lo que pong\'ais en pantalla (a otros grupos les pregunt\'o \textbf{qu\'e es un volumen de Docker} y \textbf{por qu\'e no usaron la rama \code{hotfix} en GitFlow}).
+\end{itemize}
+\end{keybox}
+
+% ======================================================================
+\section{Por qu\'e tomamos cada decisi\'on desde el minuto 0}
+% ======================================================================
+
+Nada del proyecto es casual; cada decisi\'on inicial se tom\'o para cubrir toda la r\'ubrica sin parches ca\'oticos:
+
+\begin{enumerate}
+  \item \textbf{Por qu\'e elegimos \emph{Expense Tracker} (entre las 4 opciones del enunciado):}
+  \emph{Sales analyser} no guarda datos entre ejecuciones, as\'i que no permit\'ia demostrar persistencia en vol\'umenes Docker. \emph{To-do list} es la que elige casi todo el mundo. \emph{Expense Tracker} tiene \textbf{persistencia local en JSON} (ideal para probar borrado de contenedores Docker), se entiende en 20 segundos y tiene bordes reales donde las IAs suelen fallar (dinero con \code{Decimal}, fechas inv\'alidas, CSV corruptos).
+  \item \textbf{Por qu\'e Python 3.13 y solo librer\'ia est\'andar:}
+  El profesor dio libertad total de lenguaje y siempre exige librer\'ia est\'andar en la asignatura. Python 3.13 trae de serie \code{decimal}, \code{csv}, \code{json}, \code{argparse}, \code{dataclasses} y \code{unittest}: cero dependencias externas, contenedor \code{python:3.13-slim} liger\'isimo y \code{git diff} cortos muy f\'aciles de auditar antes de cada merge.
+  \item \textbf{Por qu\'e un plan tan cerrado al principio (``mejor bien hecho de inicio que lleno de parches''):}
+  Hicimos un primer commit humano en \code{main} (\code{8678fa4}) con \code{requirements.md} (requisitos \code{R1--R8} y ejemplos exactos \code{A1--A5}) e \code{implementation-plan.md} (los 6 archivos con sus firmas exactas, SOLID, patrones permitidos/prohibidos y pasos con paradas obligatorias). \textbf{Cero l\'ineas de c\'odigo fueron editadas a mano por nosotros}: el 100\,\% del c\'odigo lo escribi\'o \code{Antigravity CLI 1.5.25} (\code{Gemini 4 Neon High}).
+  \item \textbf{Por qu\'e elegimos \code{Strategy} + \code{Composite} y prohibimos \code{Singleton}, \code{Factory} y \code{Builder}:}
+  En la pr\'actica 3.4 el profesor ya avis\'o contra meter \code{Builder} sin necesidad, y la r\'ubrica pide \emph{dise\~no proporcional}. Para filtrar gastos por criterios combinables (\code{-{-}month}, \code{-{-}category} y luego \code{-{-}min-amount}), \textbf{Strategy} + \textbf{Composite} encajan como un guante. Prohibimos expresamente \textbf{Singleton} (mete estado global y rompe DIP/tests), \textbf{Factory} (solo existe CSV) y \textbf{Builder} (las dataclasses tienen 3--5 campos simples).
+\end{enumerate}
+
+% ======================================================================
+\section{C\'omo funciona el programa y su c\'odigo (sin tost\'on)}
+% ======================================================================
+
+La app tiene 6 comandos (\code{add}, \code{budget}, \code{list}, \code{summary}, \code{export-csv}, \code{import-csv}), usa \code{Decimal("0.01")} en vez de \code{float} (evita errores tipo \code{0.1 + 0.2 != 0.3}), valida fechas reales (\code{2026-02-30} da error), importa CSV de forma \textbf{at\'omica} (valida todas las filas en memoria; si la fila 3 falla, no guarda nada) y devuelve exit codes limpios (\code{0} OK, \code{1} error de dominio con \code{Error: ...} sin \emph{traceback}, \code{2} error de sintaxis CLI).
+
+\subsection*{La cadena de montaje de los 6 archivos (Slide 3)}
+Cuando ejecutas por ejemplo \code{python -m expense\_tracker list -{-}month 2026-03 -{-}min-amount 50}:
+
+\begin{enumerate}
+  \item \textbf{\code{cli.py} (Teclado y pantalla):} Lee los flags con \code{argparse}, decide qu\'e archivo JSON usar (\code{-{-}storage} $>$ variable \code{EXPENSE\_TRACKER\_STORAGE} $>$ \code{data/store.json}), crea \code{JsonStorageRepository}, se lo inyecta a \code{ExpenseService(repository)}, mete los filtros pedidos dentro de un \code{CompositeFilter} y llama al servicio. Al final recibe los datos calculados y solo los convierte en tabla de texto.
+  \item \textbf{\code{service.py} (\code{ExpenseService}, el cerebro/coordinador):} No sabe nada de consola ni de JSON directo. Pide los gastos guardados a \code{storage.py}, los pasa por el filtro (\code{expense\_filter.matches(e)}), los ordena por \code{(fecha, id)}, \textbf{calcula la suma \code{total}} y devuelve \code{(items, total)}.
+  \item \textbf{\code{filters.py} (El colador --- Strategy + Composite):} Cada filtro (\code{MonthFilter}, \code{CategoryFilter}, \code{MinAmountFilter}) implementa \code{ExpenseFilter} y solo responde \code{True}/\code{False} en \code{matches(expense)}. \code{CompositeFilter} agrupa varios filtros en una sola caja con \code{all(...)} (AND). \emph{¿Por qu\'e agruparlos?} Para que \code{ExpenseService.list\_expenses(expense\_filter)} reciba siempre \textbf{un \'unico objeto}, haya 0, 1 o 3 filtros, sin tener que abrir \code{service.py} cada vez que inventas un filtro nuevo.
+  \item \textbf{\code{storage.py} (El archivador --- DIP + LSP + ISP):} Define la interfaz \code{StorageRepository(ABC)} con solo 4 m\'etodos (\code{load/save} de gastos y presupuestos). Tiene \code{JsonStorageRepository} (disco real, guardando primero en \code{.store.json.tmp} y renombrando para no corromper el archivo) e \code{InMemoryStorageRepository} (listas en RAM para tests instant\'aneos).
+  \item \textbf{\code{csv\_io.py} (CSV puro):} \code{read\_expenses\_csv} y \code{write\_expenses\_csv}, separados del repositorio JSON para respetar ISP.
+  \item \textbf{\code{models.py} (N\'ucleo inmutable):} Define \code{Expense}, \code{Budget}, \code{CategorySummary} y \code{MonthlySummary} con \code{@dataclass(frozen=True)} y las 5 funciones \code{parse\_*()}. En cuanto se construye un \code{Expense}, su \code{\_\_post\_init\_\_} lo valida: \textbf{hace imposibles los estados inv\'alidos} (\emph{Make Invalid States Impossible}, Tema 3.1).
+\end{enumerate}
+
+\subsection*{Mapa r\'apido de las 5 siglas SOLID (por si pregunta cualquiera)}
+\begin{itemize}
+  \item \textbf{SRP:} Un archivo = una responsabilidad (6 m\'odulos separados).
+  \item \textbf{OCP:} Al a\~nadir \code{R9} (\code{-{-}min-amount}) en \code{v1.1.0}, metimos 16 l\'ineas en \code{filters.py} y \textbf{0 l\'ineas en \code{service.py}}.
+  \item \textbf{LSP:} \code{JsonStorageRepository} e \code{InMemoryStorageRepository} cumplen el mismo contrato sin sorpresas.
+  \item \textbf{ISP:} \code{StorageRepository} tiene solo 4 m\'etodos de persistencia (sin m\'etodos de CSV que \code{InMemory} no usa).
+  \item \textbf{DIP:} \code{ExpenseService} depende de la interfaz \code{StorageRepository}, nunca de \code{JsonStorageRepository} directo.
+\end{itemize}
+
+% ======================================================================
+\section{Qu\'e hizo bien el agente, qu\'e fall\'o y cu\'ando intervenimos}
+% ======================================================================
+
+Esto responde literal a la pregunta del profesor en clase:
+
+\noindent{\small
+\begin{tabularx}{\textwidth}{@{} L{3.3cm} Y @{}}
+\toprule
+\textbf{\sffamily\color{accent} Categor\'ia} & \textbf{\sffamily\color{accent} Qu\'e ocurri\'o exactamente en el proyecto (con evidencia real)} \\
+\midrule
+\textbf{Qu\'e hizo BIEN \code{agy}} & En la auditor\'ia previa sin tocar c\'odigo (\code{evidence/01}) detect\'o una contradicci\'on nuestra en R1 (redondear vs rechazar $>2$ decimales), previno el bug de \code{argparse} proponiendo \code{argparse.SUPPRESS} para que \code{-{-}storage} funcionara antes y despu\'es del subcomando, respet\'o la prohibici\'on de Singleton/Factory/Builder, aplic\'o Strategy + Composite + DIP y nunca hizo commits directos a \code{main}. \\
+\addlinespace[4pt]
+\textbf{Intervenci\'on 1 (Pre-coding)} & Revisamos sus dudas de \code{evidence/01} y confirmamos las reglas exactas antes de autorizar la primera rama (\code{feature/domain-and-storage}). \\
+\addlinespace[4pt]
+\textbf{Fallo 1 + Intervenci\'on 2 (\code{2006ebe})} & Al pedirle los pasos 3, 4 y 5 juntos en un solo turno (\emph{multi-step drift}), simplific\'o \code{service.list\_expenses()} devolviendo solo \code{list[Expense]} y meti\'o la suma \code{total += expense.amount} en \code{cli.py} (violando SRP). \textbf{Sus 56 tests pasaban en verde} porque los escribi\'o adaptados a su propio atajo (\emph{self-consistent tests}). \textbf{Intervenimos} en la puerta de revisi\'on leyendo el \code{git diff}, bloqueamos el merge y le ordenamos corregirlo $\rightarrow$ commit \code{2006ebe}. \\
+\addlinespace[4pt]
+\textbf{Fallo 2 + Intervenci\'on 3 (BOM UTF-8)} & En nuestras pruebas independientes en Windows PowerShell 5.1 (\code{evidence/04}), un CSV creado con \code{Set-Content -Encoding UTF8} (que a\~nade el BOM invisible \code{U+FEFF}, igual que Excel) fall\'o en la l\'inea 1 porque \code{csv\_io.py} abre con \code{"utf-8"} en vez de \code{"utf-8-sig"}. Los 58 tests del agente no lo vieron porque Python escribe sin BOM. Lo dejamos documentado como limitaci\'on real sin inventar releases falsas. \\
+\addlinespace[4pt]
+\textbf{Otros l\'imites detectados} & (1) \code{cli.py} limpia espacios de \code{-{-}file} al guardar pero imprime el argumento crudo; (2) \code{.store.json.tmp} fijo sin \emph{file lock} no soporta contenedores concurrentes; (3) doble validaci\'on de \code{parse\_money} al leer JSON; (4) en PowerShell fall\'o un comando de shell y reintent\'o \code{git commit} dos veces por comillas, y no borr\'o ramas locales fusionadas. \\
+\bottomrule
+\end{tabularx}}
+
+% ======================================================================
+\section{Las 2 preguntas estrella de GitFlow y Docker (explicadas al 100\,\%)}
+% ======================================================================
+
+\begin{keybox}[Pregunta real 1: ¿Qu\'e es un volumen en Docker y c\'omo probasteis la persistencia?]
+Un contenedor es \textbf{ef\'imero}: todo archivo que guarde en su disco interno desaparece al borrar el contenedor con \code{docker rm}. Un \textbf{volumen de Docker} (\code{docker volume create expense-data}) es un almacenamiento persistente gestionado por Docker \textbf{fuera del ciclo de vida del contenedor}.\\
+En nuestro \code{Dockerfile} fijamos \code{EXPENSE\_TRACKER\_STORAGE=/data/store.json}. Al lanzar contenedores con \code{-v expense-data:/data}, conectamos ese volumen externo a \code{/data}. En \code{evidence/05} escribimos gastos y presupuesto con \code{tracker-v1}, \code{v2} y \code{v3} \textbf{borrando cada contenedor con \code{docker rm}}, y luego los contenedores nuevos \code{tracker-v4} y \code{v5} leyeron el resumen de 37,00\,\euro{} intacto. \emph{(Diferencia con bind mount: un bind mount monta una ruta concreta de tu PC; un named volume lo gestiona Docker y es portable entre sistemas operativos).}
+\end{keybox}
+
+\begin{keybox}[Pregunta real 2: ¿Por qu\'e NO usasteis una rama \code{hotfix/*} en GitFlow?]
+En GitFlow, \code{hotfix/*} nace desde \code{main} \textbf{\'unicamente} para arreglar de urgencia un fallo cr\'itico en una versi\'on ya publicada en producci\'on. Nosotros no la usamos por tres motivos exactos:
+\begin{enumerate}
+  \item El \textbf{Fallo 1 (\code{2006ebe})} lo cazamos en la revisi\'on previa al merge dentro de \code{feature/service-csv-and-cli}, antes de que existiera \code{v1.0.0}.
+  \item El cambio \textbf{\code{R9} (\code{-{-}min-amount})} era una \textbf{funcionalidad nueva}, no un bug, as\'i que deb\'ia ir por \code{feature/min-amount-filter} $\rightarrow$ \code{develop} $\rightarrow$ \code{release/1.1.0}. \emph{(Nota de las releases: en \code{release/1.0.0} no hubo commit extra y el back-merge a \code{develop} fue no-op; en \code{release/1.1.0} hicimos bump de versi\'on en \code{1e617c6}, creando el back-merge real \code{159d6aa}).}
+  \item El \textbf{Fallo 2 (BOM UTF-8)} sali\'o en las pruebas finales sobre \code{v1.1.0} (el UTF-8 est\'andar sin BOM funcionaba bien); el enunciado proh\'ibe inventar releases artificiales, as\'i que lo reportamos como limitaci\'on verificada. \textbf{Remate de 10:} \emph{si quisi\'eramos parchear ese soporte BOM en producci\'on sobre \code{v1.1.0}, ese S\'I ser\'ia un caso real de abrir \code{hotfix/1.1.1} desde \code{main}, cambiar \code{utf-8} a \code{utf-8-sig} y fusionar a \code{main} y \code{develop}.}
+\end{enumerate}
+\end{keybox}
+
+% ======================================================================
+\clearpage
+\section{Guion Definitivo en Ingl\'es (5 min 55 s --- con gu\'ia en espa\~nol)}
+% ======================================================================
+
+Repartido en 3 bloques iguales (~2 min por persona) y ajustado al peso exacto que pidi\'o hoy el profesor.
+
+\subsection*{SPEAKER 1 --- Slides 1, 2 y 3 (~1 min 55 s)}
+
+\textbf{Slide 1 --- Cover (15 s)} \hfill {\footnotesize\color{muted}\emph{[Presentaci\'on + dejar claro que el 100\,\% del c\'odigo lo hizo el agente]}}
+\begin{quote}\small
+``Good morning. We are Guillermo, Pablo, and Lucas. For Agents Practice we chose the \textbf{Expense Tracker}, implemented in Python 3.13 with the standard library only, packaged in Docker, and built 100\% through \textbf{Antigravity CLI} using \textbf{Gemini 4 Neon High} --- with zero manual code edits by us.''
+\end{quote}
+
+\textbf{Slide 2 --- Application Overview (35 s)} \hfill {\footnotesize\color{muted}\emph{[R\'apido: por qu\'e esta app + se\~nalar \code{-15.50} y \code{N/A} a la derecha]}}
+\begin{quote}\small
+``Very briefly, what the built application does: it's a CLI (\code{python -m expense\_tracker}) with six commands to add expenses, set monthly category budgets, list with filters, check monthly summaries, and export or import CSV files atomically. We chose Expense Tracker specifically because it requires local JSON persistence --- letting us test Docker volumes --- and strict \code{Decimal} math instead of \code{float}. On the right is the real output of scenario A1, showing unused budgets (\code{books}), negative overspending (\code{food: -15.50}), and unbudgeted categories (\code{transport: N/A}).''
+\end{quote}
+
+\textbf{Slide 3 --- Action Plan: Architecture, SOLID, and 3.3 Patterns (1 min 05 s)} \hfill {\footnotesize\color{muted}\emph{[Se\~nalar el esquema de arriba abajo]}}
+\begin{quote}\small
+``Our core strategy was writing a tight blueprint upfront in \code{implementation-plan.md} before running the agent. We split the code into six single-purpose modules (\textbf{SRP}): \code{cli.py} only parses flags and formats text; it delegates to \code{ExpenseService} in \code{service.py}, which coordinates business rules across \code{filters.py}, \code{storage.py}, and \code{csv\_io.py}, all backed by immutable \code{frozen} dataclasses and validators in \code{models.py} so invalid states are impossible. For \textbf{DIP, LSP, and ISP}, \code{ExpenseService} receives a narrow four-method \code{StorageRepository} interface in its constructor --- JSON on disk in production, and in-memory for fast isolated tests. From Unit 3.3, we required two proportional patterns: \textbf{Strategy} (\code{ExpenseFilter}) and \textbf{Composite} (\code{CompositeFilter} combining rules with logical AND so the service always takes one object). Equally important, we explicitly forbade \textbf{Singleton}, \textbf{Factory}, and \textbf{Builder} to prevent agent over-engineering (\textbf{KISS}).''
+\end{quote}
+
+\subsection*{SPEAKER 2 --- Slides 4, 5 y 6 (~1 min 55 s)}
+
+\textbf{Slide 4 --- Agent Workflow and Human Interventions (45 s)} \hfill {\footnotesize\color{muted}\emph{[Qu\'e hizo bien el agente en \code{evidence/01} + paradas]}}
+\begin{quote}\small
+``We started with a human commit on \code{main} (\code{8678fa4}) containing only \code{requirements.md} and \code{implementation-plan.md}. Our first intervention was asking \code{agy} to audit both files for ambiguities without touching code (\code{evidence/01}). Here the agent actually helped us: it caught our own wording clash in R1 between rounding amounts and rejecting over two decimals, spotted the \code{argparse} parent-parser bug on \code{-{-}storage} and proposed \code{argparse.SUPPRESS}, and separated \code{Limit} versus \code{Amount} error messages. During coding, \code{agy} ran in \code{auto} mode one branch at a time, with mandatory review gates: it had to stop before every merge so we could inspect \code{git diff} and test results.''
+\end{quote}
+
+\textbf{Slide 5 --- Actual GitFlow History (35 s)} \hfill {\footnotesize\color{muted}\emph{[Se\~nalar las 4 l\'ineas del gr\'afico: no \code{hotfix}, releases y OCP en R9]}}
+\begin{quote}\small
+``The agent followed GitFlow cleanly: zero direct code commits to \code{main}, and \code{-{-}no-ff} on every merge. Comparing both releases: \code{release/1.0.0} needed no extra commit so its back-merge to \code{develop} was a no-op, whereas \code{release/1.1.0} bumped the version in \code{1e617c6}, producing the real back-merge \code{159d6aa}. We used no \code{hotfix/*} branch because \code{v1.0.0} had no blocking released defect --- our post-release change \code{R9} (\code{-{-}min-amount}) was a new feature, and it proved \textbf{OCP} in practice: 16 new lines in \code{filters.py} and \textbf{zero lines touched in \code{service.py}}.''
+\end{quote}
+
+\textbf{Slide 6 --- Independent Verification and Docker Volume Persistence (35 s)} \hfill {\footnotesize\color{muted}\emph{[58 tests + volumen \code{expense-data}]}}
+\begin{quote}\small
+``All 58 agent-generated tests pass locally (0.89\,s) and inside Docker (0.97\,s). Because agent tests alone don't establish correctness, we ran our own checks in PowerShell (\code{evidence/04}) and tested container replacement (\code{evidence/05}): we mounted a named Docker volume \code{expense-data} at \code{/data}, wrote expenses and budgets in \code{tracker-v1}, \code{v2}, and \code{v3}, deleted each container with \code{docker rm}, and verified that fresh containers \code{tracker-v4} and \code{v5} read the persisted 37.00 summary intact.''
+\end{quote}
+
+\subsection*{SPEAKER 3 --- Slides 7, 8 y 9 (~2 min 05 s)}
+
+\textbf{Slide 7 --- Development Problem 1: Misplaced Responsibility (\code{2006ebe}) (50 s)} \hfill {\footnotesize\color{muted}\emph{[Intervenci\'on clave]}}
+\begin{quote}\small
+``Here is where we had to intervene during development. Our plan explicitly required \code{ExpenseService.list\_expenses} to return \code{(expenses, total)} so math stays in the service layer. Because we bundled Steps 3, 4, and 5 into a single prompt, the agent drifted: it returned only \code{list[Expense]} from \code{service.py} and summed the total inside \code{cli.py}, violating SRP. Yet all 56 unit tests passed, because the agent wrote tests matching its own shortcut. We caught this by reading the diff at the pre-merge gate, rejected the merge, and instructed \code{agy} to fix it --- producing commit \code{2006ebe} with zero manual code edits.''
+\end{quote}
+
+\textbf{Slide 8 --- Development Problem 2 and System Limits (40 s)} \hfill {\footnotesize\color{muted}\emph{[BOM UTF-8 de Windows + 3 l\'imites]}}
+\begin{quote}\small
+``Our second finding only appeared during independent testing on Windows PowerShell 5.1 (\code{evidence/04}): \code{Set-Content -Encoding UTF8} --- like Excel --- writes a leading UTF-8 BOM (\code{U+FEFF}). Because \code{csv\_io.py} opens files with \code{utf-8} instead of \code{utf-8-sig}, valid BOM files fail on Line 1, even though all 58 Python-generated tests passed. Following the rubric, we left it unpatched as a documented limitation rather than inventing a fake release. We also noted three minor limits: unstripped \code{-{-}file} text in \code{stdout}, a fixed \code{.store.json.tmp} file without locking (unsafe for concurrent containers), and duplicate money validation when loading JSON.''
+\end{quote}
+
+\textbf{Slide 9 --- Conclusions and What We Would Change (35 s)} \hfill {\footnotesize\color{muted}\emph{[4 mejoras + reflexi\'on final]}}
+\begin{quote}\small
+``In conclusion, four concrete improvements for next time: specify \code{utf-8-sig} in \code{requirements.md} for Windows and Excel CSVs; keep agent turns to one step per turn to prevent signature drift; explicitly require deleting merged local branches in GitFlow; and use SQLite or file locking if multi-container concurrency is needed. Overall, upfront design and review gates prevented major architecture decay, \textbf{but human diff inspection and independent environment testing are irreplaceable} because an agent's own tests share its blind spots. Thank you.''
+\end{quote}
+
+% ======================================================================
+\section{Respuestas r\'apidas en ingl\'es para las preguntas del profesor}
+% ======================================================================
+
+\begin{enumerate}[itemsep=3.5pt]
+  \item \textbf{What is a Docker volume?} ``Persistent storage managed by Docker outside the container's ephemeral filesystem. When we deleted \code{tracker-v1..v3} with \code{docker rm}, \code{store.json} survived inside \code{expense-data} mounted at \code{/data}.''
+  \item \textbf{Why didn't you use a \code{hotfix} branch?} ``\code{hotfix/*} is only for urgent bugs already released on \code{main}. We caught Finding 1 before merging into \code{develop}, and R9 was a new feature (\code{feature/*} $\rightarrow$ \code{release/1.1.0}). Patching the Windows BOM issue on \code{main} as \code{v1.1.1} would be a real-world \code{hotfix} case.''
+  \item \textbf{Did you write any code or tests manually?} ``Zero lines of application or test code were written manually. All 58 unit tests were generated by \code{agy}; our manual work was writing the initial spec and plan, reviewing diffs at merge gates, and running independent PowerShell and Docker checks.''
+  \item \textbf{Why \code{CompositeFilter} instead of a plain list?} ``A plain \code{list[ExpenseFilter]} in \code{service.py} would be slightly simpler (a trade-off we note in our report), but \code{CompositeFilter} is 12 lines and lets \code{ExpenseService} take a single non-null \code{ExpenseFilter} uniformly.''
+  \item \textbf{How did R9 prove OCP?} ``Adding \code{-{-}min-amount} added \code{MinAmountFilter} (16 lines) in \code{filters.py} with zero changes to \code{service.py}, because the service only calls \code{matches(expense)}.''
+  \item \textbf{Why reject Singleton, Factory, and Builder?} ``KISS: Singleton adds global state and breaks DIP/tests; Factory is dead code for a single CSV format; Builder is overkill for 3--5 field frozen dataclasses.''
+  \item \textbf{What happens if two containers write at once?} ``They share a fixed \code{.store.json.tmp} temp file with no lock, so concurrent writes could collide. Multi-process use would need SQLite or PID-scoped temp files with locking.''
+  \item \textbf{What is \code{argparse.SUPPRESS}?} ``Without it, a shared \code{-{-}storage} flag with \code{default=None} on subparsers overwrites a pre-subcommand \code{-{-}storage} value. \code{SUPPRESS} prevents the subparser from clobbering it.''
+\end{enumerate}
+
+\end{document}
