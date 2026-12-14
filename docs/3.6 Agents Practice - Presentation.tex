@@ -9,6 +9,7 @@
 \usepackage{booktabs}
 \usepackage{listings}
 \usepackage[most]{tcolorbox}
+\usetikzlibrary{arrows.meta,positioning,calc}
 
 % Cohesive restrained palette (matching Report: off-white + graphite + navy accent)
 \definecolor{canvas}{HTML}{FAFAFA}
@@ -62,7 +63,7 @@
 \newcommand{\code}[1]{\textcolor{accent!90!ink}{\ttfamily #1}}
 
 % Clean left-accent editorial card (frame hidden prevents right-edge artifact)
-\newtcolorbox{slidecard}[1][]{
+\newtcolorbox{slidecard}[2][]{
   enhanced,
   frame hidden,
   colback=tint,
@@ -73,7 +74,8 @@
   coltitle=accent,
   attach title to upper={\par\vspace{3pt}},
   before skip=3pt,after skip=5pt,
-  title={#1}
+  title={#2},
+  #1
 }
 
 % Clean code blocks (no harsh outer cage)
@@ -149,35 +151,89 @@ Total spent: 183.50
 \end{frame}
 
 % ----------------------------------------------------------------------
-% Slide 3: Approved Design
+% Slide 3: Approved Design & Architecture
 % ----------------------------------------------------------------------
-\begin{frame}{2. Approved Design: SOLID and 3.3 Patterns}
+\begin{frame}{2. Approved Design: Architecture, SOLID, and 3.3 Patterns}
 \begin{columns}[T,totalwidth=\textwidth]
-\begin{column}{0.47\textwidth}
-\textbf{\color{accent}Modular Architecture (SRP + DIP)}\par
-\vspace{5pt}
-\begin{itemize}\setlength{\itemsep}{4pt}
-  \item \code{models.py}: frozen dataclasses and validators.
-  \item \code{storage.py}: \code{StorageRepository} ABC + JSON and InMemory backends (LSP, ISP).
-  \item \code{filters.py}: filter strategies + composite.
-  \item \code{csv\_io.py}: pure CSV read/write helpers.
-  \item \code{service.py}: \code{ExpenseService(repository)}.
-  \item \code{cli.py}: \code{argparse} and text formatting.
-\end{itemize}
+\begin{column}{0.55\textwidth}
+\vspace{-2pt}
+\begin{tikzpicture}[
+  x=0.96cm, y=0.96cm,
+  >=Stealth,
+  mod/.style={
+    draw=hairline, line width=0.7pt, fill=tint, rounded corners=1.5pt,
+    align=center, inner sep=3pt, text=ink, font=\sffamily
+  },
+  core/.style={
+    draw=accent, line width=1.1pt, fill=tint, rounded corners=1.5pt,
+    align=center, inner sep=3.5pt, text=ink, font=\sffamily
+  },
+  dep/.style={->, draw=muted, line width=0.75pt},
+  maindep/.style={->, draw=accent, line width=0.9pt}
+]
+  % Layer 1: CLI
+  \node[mod, minimum width=6.55cm, minimum height=0.88cm] (cli) at (3.6, 5.15) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily cli.py} {\tiny\color{muted}(Presentation / argparse)}\\[-1pt]
+    {\tiny\ttfamily main() $\cdot$ \_build\_filter() $\cdot$ \_format\_*()}};
+
+  % Layer 2: Service (central coordinator)
+  \node[core, minimum width=6.55cm, minimum height=1.02cm] (svc) at (3.6, 3.55) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily service.py} {\tiny\color{muted}---} {\scriptsize\bfseries\ttfamily ExpenseService(repo)}\\[-1pt]
+    {\tiny\ttfamily add\_expense() $\cdot$ set\_budget() $\cdot$ get\_monthly\_summary()}\\[-1pt]
+    {\tiny\bfseries\color{accent}\ttfamily list\_expenses(filter) -> (items, total)}};
+
+  % Layer 3: Three specialist modules
+  \node[mod, minimum width=2.06cm, minimum height=1.18cm] (flt) at (1.36, 1.72) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily filters.py}\\[0pt]
+    {\tiny\ttfamily ExpenseFilter}\\[-1pt]
+    {\tiny\ttfamily matches(e)}\\[-1pt]
+    {\tiny\ttfamily CompositeFilter}};
+
+  \node[mod, minimum width=2.16cm, minimum height=1.18cm] (stg) at (3.6, 1.72) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily storage.py}\\[0pt]
+    {\tiny\ttfamily StorageRepository}\\[-1pt]
+    {\tiny\ttfamily Json / InMemory}\\[-1pt]
+    {\tiny\ttfamily load\_* / save\_*}};
+
+  \node[mod, minimum width=2.06cm, minimum height=1.18cm] (csv) at (5.84, 1.72) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily csv\_io.py}\\[0pt]
+    {\tiny\ttfamily read\_expenses\_csv}\\[-1pt]
+    {\tiny\ttfamily write\_expenses\_csv}\\[-1pt]
+    {\tiny\color{muted}atomic, utf-8}};
+
+  % Layer 4: Domain core
+  \node[mod, draw=accent!55!hairline, minimum width=6.55cm, minimum height=0.84cm] (mod) at (3.6, 0.25) {%
+    {\scriptsize\bfseries\color{accent}\ttfamily models.py} {\tiny\color{muted}(Domain Core --- frozen dataclasses \& validators)}\\[-1pt]
+    {\tiny\ttfamily Expense $\cdot$ Budget $\cdot$ MonthlySummary $\mid$ parse\_date $\cdot$ parse\_money}};
+
+  % Arrows
+  \draw[maindep] (cli.south) -- node[right, font=\tiny\sffamily\color{muted}, xshift=2pt] {delegates} (svc.north);
+  \draw[dep] ([xshift=-1.9cm]svc.south) -- (flt.north);
+  \draw[maindep] (svc.south) -- node[right, font=\tiny\sffamily\color{accent}, xshift=1pt] {DIP} (stg.north);
+  \draw[dep] ([xshift=1.9cm]svc.south) -- (csv.north);
+
+  \draw[dep] (flt.south) -- ([xshift=-2.15cm]mod.north);
+  \draw[dep] (stg.south) -- (mod.north);
+  \draw[dep] (csv.south) -- ([xshift=2.15cm]mod.north);
+\end{tikzpicture}
 \end{column}
-\begin{column}{0.49\textwidth}
-\begin{slidecard}[Patterns Applied (3.3)]
-\begin{itemize}\setlength{\itemsep}{3pt}
-  \item \textbf{Strategy}: \code{ExpenseFilter} (\code{Month}, \code{Category}, \code{MinAmount}).
-  \item \textbf{Composite}: \code{CompositeFilter} combines rules with AND.
+\begin{column}{0.42\textwidth}
+\vspace{-2pt}
+\begin{slidecard}[top=4pt,bottom=4pt,left=8pt,right=8pt,before skip=0pt,after skip=4pt,attach title to upper={\par\vspace{1.5pt}}]{SOLID Applied (3.1)}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{1.5pt}
+  \item \textbf{SRP}: 6 single-purpose modules.
+  \item \textbf{DIP / LSP / ISP}: 4-method \code{StorageRepository} (\code{Json}, \code{InMemory}).
+  \item \textbf{OCP}: R9 added 16 lines in \code{filters.py}, 0 in \code{service.py}.
 \end{itemize}
 \end{slidecard}
 \vspace{2pt}
-\begin{slidecard}[Rejected Complexity (KISS)]
-\begin{itemize}\setlength{\itemsep}{3pt}
-  \item No \textbf{Singleton} (breaks DIP).
-  \item No \textbf{Factory} (single CSV format).
-  \item No \textbf{Builder} (simple dataclasses).
+\begin{slidecard}[top=4pt,bottom=4pt,left=8pt,right=8pt,before skip=0pt,after skip=0pt,attach title to upper={\par\vspace{1.5pt}}]{Patterns (3.3) \& KISS}
+\footnotesize
+\begin{itemize}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Strategy}: \code{ExpenseFilter} (\code{Month}, \code{Category}, \code{MinAmount}).
+  \item \textbf{Composite}: \code{CompositeFilter} (AND).
+  \item \textbf{Rejected}: Singleton (DIP), Factory (1 format), Builder (simple records).
 \end{itemize}
 \end{slidecard}
 \end{column}
@@ -192,7 +248,7 @@ Total spent: 183.50
   \item \textbf{Human input commit (\code{8678fa4}):} \code{requirements.md} (R1--R8, A1--A5) and \code{implementation-plan.md} committed on \code{main} before running the agent.
   \item \textbf{Ambiguity check first (\code{evidence/01}):} asked \code{agy} to audit both files without editing code.
   \begin{itemize}\setlength{\itemsep}{4pt}
-    \item Caught my wording clash in R1 (``rounded'' vs.\ rejecting $>2$ decimal places).
+    \item Caught our wording clash in R1 (``rounded'' vs.\ rejecting $>2$ decimal places).
     \item Spotted the \code{argparse} parent-parser bug and proposed \code{argparse.SUPPRESS}.
     \item Separated \code{Limit} vs.\ \code{Amount} validation error messages.
   \end{itemize}
@@ -203,31 +259,106 @@ Total spent: 183.50
 % ----------------------------------------------------------------------
 % Slide 5: Actual GitFlow History
 % ----------------------------------------------------------------------
-\begin{frame}[fragile]{4. Actual GitFlow History (\code{v1.0.0} vs.\ \code{v1.1.0})}
+\begin{frame}{4. Actual GitFlow History (\code{v1.0.0} vs.\ \code{v1.1.0})}
+\vspace{-5pt}
+\begin{center}
+\begin{tikzpicture}[
+  x=0.98cm, y=0.88cm,
+  >=Stealth,
+  lane/.style={draw=hairline!70, line width=0.45pt},
+  mnode/.style={circle, fill=accent, inner sep=2.1pt},
+  dnode/.style={circle, fill=ink, inner sep=1.9pt},
+  rnode/.style={circle, draw=accent, fill=canvas, line width=0.9pt, inner sep=1.9pt},
+  fnode/.style={circle, draw=muted, fill=tint, line width=0.8pt, inner sep=1.8pt},
+  tagbox/.style={
+    fill=accent, text=canvas, font=\tiny\bfseries\ttfamily,
+    rounded corners=1.5pt, inner xsep=3.5pt, inner ysep=1.6pt
+  },
+  lbl/.style={font=\tiny\sffamily\color{ink}, align=center},
+  mlbl/.style={font=\tiny\sffamily\color{muted}, align=center}
+]
+  % Horizontal guide lines & lane names
+  \foreach \y/\name/\col in {3.15/main/accent, 2.25/{release/*}/{accent!80!muted}, 1.30/develop/ink, 0.30/{feature/*}/muted} {
+    \draw[lane] (1.40, \y) -- (13.35, \y);
+    \node[anchor=east, font=\scriptsize\bfseries\ttfamily\color{\col}] at (1.30, \y) {\name};
+  }
+
+  % Main trunk
+  \draw[draw=accent, line width=1.4pt] (1.70, 3.15) -- (12.95, 3.15);
+  % Develop trunk
+  \draw[draw=ink, line width=1.1pt] (2.15, 1.30) -- (12.95, 1.30);
+
+  % Initial human commit -> develop
+  \node[mnode] (c0) at (1.70, 3.15) {};
+  \node[lbl, above=2.5pt of c0] {\ttfamily 8678fa4\\human spec};
+  \draw[draw=ink, line width=0.95pt] (c0) -- (2.15, 1.30);
+  \node[dnode] (d0) at (2.15, 1.30) {};
+
+  % Feature 1: domain-and-storage
+  \draw[draw=muted, line width=0.85pt] (2.30, 1.30) -- (2.60, 0.30) -- (3.12, 0.30) -- (3.42, 1.30);
+  \node[fnode] (f1) at (2.86, 0.30) {};
+  \node[mlbl, below=2.5pt of f1] {\ttfamily domain+storage};
+  \node[dnode] (d1) at (3.42, 1.30) {};
+
+  % Feature 2: service-csv-and-cli (with fix 2006ebe)
+  \draw[draw=muted, line width=0.85pt] (3.62, 1.30) -- (3.92, 0.30) -- (4.95, 0.30) -- (5.25, 1.30);
+  \node[fnode] (f2a) at (4.20, 0.30) {};
+  \node[fnode, draw=accent, line width=1pt] (f2b) at (4.68, 0.30) {};
+  \node[mlbl, below=2.5pt of f2a, xshift=6pt] {\ttfamily service+csv+cli\\{\color{accent}(fix 2006ebe)}};
+  \node[dnode] (d2) at (5.25, 1.30) {};
+
+  % Feature 3: docker-and-docs
+  \draw[draw=muted, line width=0.85pt] (5.45, 1.30) -- (5.72, 0.30) -- (6.22, 0.30) -- (6.50, 1.30);
+  \node[fnode] (f3) at (5.97, 0.30) {};
+  \node[mlbl, below=2.5pt of f3] {\ttfamily docker+docs};
+  \node[dnode] (d3) at (6.50, 1.30) {};
+
+  % Release 1.0.0 (no extra commit -> no-op back-merge)
+  \draw[draw=accent!80!muted, line width=0.95pt] (6.50, 1.30) -- (6.85, 2.25) -- (7.25, 3.15);
+  \node[rnode] (r1) at (6.85, 2.25) {};
+  \node[mlbl, left=3pt of r1, yshift=5pt] {\ttfamily 1.0.0\\(0 commits)};
+  \node[mnode] (m1) at (7.25, 3.15) {};
+  \node[tagbox, above=3.5pt of m1] {v1.0.0};
+
+  % Feature 4: min-amount-filter (R9)
+  \draw[draw=accent!75!muted, line width=0.95pt] (7.55, 1.30) -- (7.90, 0.30) -- (8.85, 0.30) -- (9.20, 1.30);
+  \node[fnode, draw=accent] (f4a) at (8.18, 0.30) {};
+  \node[fnode, draw=accent] (f4b) at (8.62, 0.30) {};
+  \node[lbl, below=2.5pt of f4a, xshift=6pt] {\ttfamily min-amount (R9)\\{\color{accent}0 lines in service.py}};
+  \node[dnode] (d4) at (9.20, 1.30) {};
+
+  % Release 1.1.0 (version bump 1e617c6 + real back-merge 159d6aa)
+  \draw[draw=accent, line width=1pt] (9.20, 1.30) -- (9.65, 2.25) -- (10.30, 2.25) -- (10.75, 3.15);
+  \draw[draw=accent, dashed, line width=0.9pt, ->] (10.30, 2.25) -- (11.15, 1.36);
+  \node[rnode] (r2) at (10.30, 2.25) {};
+  \node[lbl, above=2pt of r2, xshift=-11pt] {\ttfamily 1e617c6};
+  \node[mnode] (m2) at (10.75, 3.15) {};
+  \node[tagbox, above=3.5pt of m2] {v1.1.0};
+  \node[dnode] (d5) at (11.20, 1.30) {};
+  \node[mlbl, below=2.5pt of d5] {back-merge\\\ttfamily 159d6aa};
+
+  % Docs branches (evidence + deliverables)
+  \draw[draw=muted, dashed, line width=0.85pt] (11.85, 1.30) -- (12.35, 2.25) -- (12.95, 3.15);
+  \draw[draw=muted, dashed, line width=0.85pt] (12.35, 2.25) -- (12.95, 1.30);
+  \node[fnode] (doc) at (12.35, 2.25) {};
+  \node[mlbl, left=4pt of doc, yshift=5pt] {\ttfamily docs/*};
+  \node[mnode] (m3) at (12.95, 3.15) {};
+  \node[dnode] (d6) at (12.95, 1.30) {};
+\end{tikzpicture}
+\end{center}
+\vspace{-2pt}
 \begin{columns}[T,totalwidth=\textwidth]
-\begin{column}{0.55\textwidth}
-\begin{lstlisting}[language={},basicstyle=\ttfamily\fontsize{6.6}{9.0}\selectfont\color{ink}]
-* 3bcd7b3 (main) Merge docs/evidence
-* 47ead01 (tag: v1.1.0) Merge release/1.1.0
-| * 1e617c6 (release/1.1.0) Bump to 1.1.0
-* 9d948df Merge feature/min-amount-filter
-| * 28306a3 Implement MinAmountFilter (R9)
-| * 40c1d8e Update requirements & plan
-* 16093aa (tag: v1.0.0) Merge release/1.0.0
-* a5ce8ef Merge feature/docker-and-docs
-* e864ebf Merge feature/service-csv-and-cli
-| * 2006ebe Fix list_expenses return tuple
-* 2cad2b6 Merge feature/domain-and-storage
-* 8678fa4 Initial requirements & plan (human)
-\end{lstlisting}
+\begin{column}{0.48\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{2.5pt}
+  \item Zero direct code commits to \code{main}; every feature merged with \code{-{-}no-ff} after human review.
+  \item No \code{hotfix/*} used (no blocking defect on \code{v1.0.0} prior to R9).
+\end{itemize}
 \end{column}
-\begin{column}{0.42\textwidth}
-\textbf{\color{accent}Observed Behavior}\par
-\vspace{5pt}
-\begin{itemize}\setlength{\itemsep}{5pt}
-  \item Zero direct code commits to \code{main}; all merges used \code{-{-}no-ff}.
-  \item \code{release/1.0.0} had no extra commit (back-merge was a no-op).
-  \item \code{release/1.1.0} bumped version (\code{1e617c6}), creating back-merge \code{159d6aa}.
+\begin{column}{0.48\textwidth}
+\small
+\begin{itemize}\setlength{\itemsep}{2.5pt}
+  \item \code{release/1.0.0} had 0 extra commits (back-merge no-op) vs.\ \code{release/1.1.0} bump \code{1e617c6} $\rightarrow$ \code{159d6aa}.
   \item \textbf{OCP verified:} R9 added 16 lines in \code{filters.py} and \textbf{0 in \code{service.py}}.
 \end{itemize}
 \end{column}
@@ -315,7 +446,7 @@ def list_expenses(self, expense_filter):
 % Slide 8: Second Finding and Limits
 % ----------------------------------------------------------------------
 \begin{frame}{7. Second Finding and Remaining System Limits}
-\begin{slidecard}[Finding 2: Windows UTF-8 BOM breaks CSV import (\code{evidence/04})]
+\begin{slidecard}{Finding 2: Windows UTF-8 BOM breaks CSV import (\code{evidence/04})}
 \begin{itemize}\setlength{\itemsep}{3pt}
   \item PowerShell 5.1 (\code{Set-Content -Encoding UTF8}) and Excel prepend a UTF-8 BOM (\code{U+FEFF}).
   \item \code{csv\_io.py} reads with \code{"utf-8"} instead of \code{"utf-8-sig"}, failing on Line 1 even though all 58 Python-only unit tests passed.
@@ -332,15 +463,20 @@ def list_expenses(self, expense_filter):
 \end{frame}
 
 % ----------------------------------------------------------------------
-% Slide 9: What I Would Change Next Time
+% Slide 9: Conclusions and What We Would Change
 % ----------------------------------------------------------------------
-\begin{frame}{8. What I Would Change Next Time}
-\begin{enumerate}\setlength{\itemsep}{8pt}
+\begin{frame}{8. Conclusions and What We Would Change}
+\begin{enumerate}\setlength{\itemsep}{4.5pt}
   \item \textbf{Specify OS encodings in \code{requirements.md}:} require \code{utf-8-sig} on CSV import so Windows PowerShell and Excel files work out of the box.
   \item \textbf{Keep agent turns smaller (1 step per turn):} bundling Steps 3--5 triggered the \code{list\_expenses} signature drift; smaller turns cut silent shortcuts.
   \item \textbf{Enforce branch cleanup in GitFlow prompts:} explicitly instruct deleting merged local \code{feature/*} and \code{release/*} branches after \code{-{-}no-ff} merges.
   \item \textbf{Upgrade storage if multi-process use grows:} replace single-file JSON with SQLite or PID-scoped temp files plus locking for concurrent containers.
 \end{enumerate}
+\vspace{1pt}
+\begin{slidecard}{Key Takeaway}
+\small
+Clear specifications and pre-merge review gates keep a coding agent disciplined, but \textbf{independent verification and human diff inspection remain essential} because agent-written tests have blind spots.
+\end{slidecard}
 \end{frame}
 
 \end{document}
