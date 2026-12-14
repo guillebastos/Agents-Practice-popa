@@ -263,7 +263,7 @@ Total spent: 183.50
 \vspace{-5pt}
 \begin{center}
 \begin{tikzpicture}[
-  x=0.98cm, y=0.88cm,
+  x=1.08cm, y=0.88cm,
   >=Stealth,
   lane/.style={draw=hairline!70, line width=0.45pt},
   mnode/.style={circle, fill=accent, inner sep=2.1pt},
@@ -279,14 +279,14 @@ Total spent: 183.50
 ]
   % Horizontal guide lines & lane names
   \foreach \y/\name/\col in {3.15/main/accent, 2.25/{release/*}/{accent!80!muted}, 1.30/develop/ink, 0.30/{feature/*}/muted} {
-    \draw[lane] (1.40, \y) -- (13.35, \y);
+    \draw[lane] (1.40, \y) -- (11.75, \y);
     \node[anchor=east, font=\scriptsize\bfseries\ttfamily\color{\col}] at (1.30, \y) {\name};
   }
 
   % Main trunk
-  \draw[draw=accent, line width=1.4pt] (1.70, 3.15) -- (12.95, 3.15);
+  \draw[draw=accent, line width=1.4pt] (1.70, 3.15) -- (11.55, 3.15);
   % Develop trunk
-  \draw[draw=ink, line width=1.1pt] (2.15, 1.30) -- (12.95, 1.30);
+  \draw[draw=ink, line width=1.1pt] (2.15, 1.30) -- (11.55, 1.30);
 
   % Initial human commit -> develop
   \node[mnode] (c0) at (1.70, 3.15) {};
@@ -336,14 +336,6 @@ Total spent: 183.50
   \node[tagbox, above=3.5pt of m2] {v1.1.0};
   \node[dnode] (d5) at (11.20, 1.30) {};
   \node[mlbl, below=2.5pt of d5] {back-merge\\\ttfamily 159d6aa};
-
-  % Docs branch (evidence only, matching deliverable repo)
-  \draw[draw=muted, dashed, line width=0.85pt] (11.85, 1.30) -- (12.35, 2.25) -- (12.95, 3.15);
-  \draw[draw=muted, dashed, line width=0.85pt] (12.35, 2.25) -- (12.95, 1.30);
-  \node[fnode] (doc) at (12.35, 2.25) {};
-  \node[mlbl, left=3pt of doc, yshift=5pt] {\ttfamily docs/\\evidence};
-  \node[mnode] (m3) at (12.95, 3.15) {};
-  \node[dnode] (d6) at (12.95, 1.30) {};
 \end{tikzpicture}
 \end{center}
 \vspace{-2pt}
